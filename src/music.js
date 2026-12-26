@@ -21,7 +21,7 @@ export const MUSIC = {
   compose(t, i, beat) {
     const S = SONG[this.song] ?? SONG.dawn, H = SONG[this.alt] ?? S, calm = CALM[this.song], bar = Math.floor(i / 8), n = H.s.length, deg = (x) => H.r + H.s[((x % n) + n) % n] + 12 * Math.floor(x / n), F = calm ? 0 : this.fightT, G = this.rage, h = Math.sin(i * 12.9898 + bar * .7) * 43758.5453, rnd = h - Math.floor(h), tri = n < 6 ? [0, 1, 3] : [0, 2, 4];
     const [name, box, ld, arp, pl] = calm ? ['M', 1, 0, 0, 0] : FORM[Math.floor(bar / 8) % 8], ch = (name === 'B' ? S.d : H.c)[Math.floor(bar / 2) % 4];
-    if (i % 16 === 0) this.pad([...tri.map((k) => deg(ch + k) - 12), deg(ch) - 24], t, beat * 16, .017 + F * .006);
+    if (i % 16 === 0 || this.lead0) this.pad([...tri.map((k) => deg(ch + k) - 12), deg(ch) - 24], t, beat * (16 - i % 16), .017 + F * .006); this.lead0 = 0;
     if (i % 2 === 0) this.noise({ f: i % 4 ? 2600 : 3400, q: 7, t, d: .03, v: .03 + F * .02, r: .25 }); // the clock never stops
     if (calm) { const sec = Math.floor(bar / 8) % 3, m = num(M[(i + sec * 4) % 16]); if (m >= 0 && rnd < S.d0) this.box(deg(ch + m + (sec === 1 ? 2 : 0)) + 12, t + rnd * .012, .06 * (.65 + rnd * .5), (rnd - .5) * .9); if (i % 8 === 0) this.box(deg(ch), t, .05); if (i % 16 === 10 && rnd > .4) this.box(deg(ch + 4) + 24, t, .022, .5); return; }
     const cm = ch * 2 > n ? ch - n : ch, L = name === 'M' ? M + M : S[name], j = i % 32, m = num(L[j]), again = bar % 8 > 3; let len = 1; while (len < 8 && L[(j + len) % 32] === '.') len++;

@@ -199,7 +199,8 @@ Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, leb
 - **Irány és távolság:** ami a világban szól, onnan szól, ahol van: oldalra kerül, távolodva halkul és tompul, a hátad mögött fátyolosabb. A figyelmeztetések és a kapuk messziről is hallatszanak. A saját mozdulataid és a visszajelzések mindig középen szólnak.
 - **Saját hang:** a hat főellenségnek, a hat őrzőnek és a gépeknek külön ébredése és figyelmeztetése van. Hallani az ingák suhanását, a kerekek kattogását, és a felvillanó kő három kattanással jelzi, hogy eltűnik.
 - **Környezet:** madarak, racsnik, távoli ágyúk, széllökések, tücskök, csillagok. Füvön, homokon, kövön és fémen más a lépés.
-- Mérés: `node tools/sound.cjs` (néma hang, hangerő, irány, vágás, terhelés).
+- **Átmenetek:** minden dal külön csatornán szól, váltáskor a régi elúszik, az új tisztán indul. Betöltés és jelenetváltás előtt előbb bezárul a kép és elhalkul a zene. Háttérbe tett lapnál a hang elhalkul, nem elvágódik.
+- Mérés: `node tools/sound.cjs` (néma hang, hangerő, irány, vágás, terhelés). `change`: zeneváltások kattanás és kihagyás nélkül.
 
 ## 8. Technika és ellenőrzés
 
@@ -210,6 +211,7 @@ Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, leb
 - A látványtervek kb. 1 millió háromszögből állnak. **Átlagos laptophoz ezt nagyjából a felére csökkentem**, és a játék magától állítja a felbontást, hogy folyamatos maradjon.
 
 - Csak az a felhő és szikra rajzolódik, ami látszik, elölről hátrafelé; a matt felületek fénye rövidebb képlettel készül, ugyanazzal a képpel.
+- **Sima mozgás:** egyetlen ízület, penge, klón, ellenfél vagy kamera se ugorjon egy kockán. Félbeszakított mozdulat onnan folytatódik, ahol tartott. Mérés: `node tools/smooth.cjs 014`.
 - Ha lassul a gép, lépésenként egyszerűsít: felbontás, felhők és árnyék, fű, végül egyenletes 30 kép. 120 Hz-es kijelzőn is csak 60 képet rajzol, hogy ne melegedjen. Minden látványprogram betöltéskor fordul le, harc közben egy sem (`node tools/shaders.cjs 4`).
 
 **Építési sorrend**

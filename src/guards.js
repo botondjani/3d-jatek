@@ -71,7 +71,7 @@ class Shields extends Keeper {
     const a = this.target() ?? G.p, T = this.phase ? 2.6 : 3.2; { const k = Math.floor(this.ga); this.ga += dt * (this.phase ? 5.8 : 4.8); if (Math.floor(this.ga) !== k) G.audio.sfx('cog', k % 6 ? .7 : .45); } if (this.t < T) return; this.set('rest'); const k = this.m.k = ((this.m.k ?? -1) + 1) % 3; if (k === 0) { G.audio.sfx('warn', .9); const y = this.dirTo(a); for (let i = 0; i < 4; i++) this.tele({ k: 'line', yaw: y + i * PI / 2, w: 1, r: this.arena.R / 2 + .5, delay: 1, shake: .15 }); if (this.phase) for (let i = 0; i < 4; i++) this.tele({ k: 'line', yaw: y + PI / 4 + i * PI / 2, w: 1, r: this.arena.R / 2 + .5, delay: 1.75, shake: .15 }); } else if (k === 1) this.fan(this.phase ? 14 : 10, TAU, 6); else for (const q of [a, { x: a.x + 3, z: a.z + 2 }, { x: a.x - 3, z: a.z + 1 }]) this.tele({ k: 'disc', r: 2, delay: 1.05, shake: .2 }, q);
   }
   tick(dt, G) { super.tick(dt, G); if (!this.dead) { this.x = this.hx; this.z = this.hz; } }
-  pose(dt) { this.sh.rotation.y = this.ga - this.yaw; const s = 1 + Math.sin(this.G.real * 5) * .07; this.co.scale.set(s, s, s); this.co.rotation.y = this.G.real; this.body(dt || 0, this); }
+  pose(dt) { this.sh.rotation.y = this.ga - (this._ys ?? this.yaw); const s = 1 + Math.sin(this.G.real * 5) * .07; this.co.scale.set(s, s, s); this.co.rotation.y = this.G.real; this.body(dt || 0, this); }
 }
 
 // ---------- IV. a bird made of storm. Down here it is only a target when it has missed; up there, any time ----------
