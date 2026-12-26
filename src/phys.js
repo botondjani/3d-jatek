@@ -5,7 +5,7 @@ export class Phys {
   constructor() { this.isles = []; this.cols = []; this.byId = new Map(); this.n = 0; }
   add(c) { Object.assign(c, { yaw: 0, on: true, dx: 0, dy: 0, dz: 0, dyaw: 0, ...c }); c.id ??= 'c' + this.n++; this.cols.push(c); this.byId.set(c.id, c); return c; }
   remove(c) { const i = this.cols.indexOf(c); if (i >= 0) this.cols.splice(i, 1); this.byId.delete(c.id); }
-  isle(m) { const o = { x: m.position.x, y: m.position.y, z: m.position.z, R: m.userData.R * 1.3 * Math.max(m.userData.ex, m.userData.ez), ...m.userData, m }; this.isles.push(o); return o; }
+  isle(m) { const o = { ...m.userData, x: m.position.x, y: m.position.y, z: m.position.z, R: m.userData.R * 1.3 * Math.max(m.userData.ex, m.userData.ez), m }; this.isles.push(o); return o; }
   inIsle(i, x, z, pad = 0) { const lx = (x - i.x) / i.ex, lz = (z - i.z) / i.ez, r = Math.hypot(lx, lz); return r < i.edge(Math.atan2(lz, lx)) - pad; }
   local(c, p) { const s = Math.sin(c.yaw), k = Math.cos(c.yaw), x = p.x - c.x, z = p.z - c.z; return { x: x * k - z * s, y: p.y - c.y, z: x * s + z * k }; }
   world(c, l) { const s = Math.sin(c.yaw), k = Math.cos(c.yaw); return { x: c.x + l.x * k + l.z * s, y: c.y + l.y, z: c.z - l.x * s + l.z * k }; }

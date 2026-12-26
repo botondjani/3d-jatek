@@ -2,7 +2,7 @@
 import * as A from './art.js';
 const { THREE, V, C, lerp, clamp, smooth, at, cyl, box, paint, merge, rng } = A;
 const GOLD = 0xe8b45a, PI = Math.PI;
-export const CAPES = { grey: { col: [0x8b8c92, 0x4a4b54], trim: null }, teal: { col: [0x0f7276, 0x0a3f4c], trim: GOLD }, indigo: { col: [0x4a44b0, 0x1e1a50], trim: 0x9ad0ff }, ivory: { col: [0xf2e6d2, 0xa88a86], trim: 0xffc890 }, red: { col: [0x9a2430, 0x360a1c], trim: 0xff6a3a } };
+export const CAPES = { grey: { col: [0x8b8c92, 0x4a4b54], trim: null }, teal: { col: [0x0f7276, 0x0a3f4c], trim: GOLD }, indigo: { col: [0x4a44b0, 0x1e1a50], trim: 0x9ad0ff }, ivory: { col: [0xf2e6d2, 0xa88a86], trim: 0xffc890 }, red: { col: [0x9a2430, 0x360a1c], trim: 0xff6a3a }, gold: { col: [0xf0c060, 0x8a5420], trim: 0xfff0b0 }, order: { col: [0x5a7ab8, 0x26305e], trim: 0xffe0a0 }, ember: { col: [0x5e1a12, 0x180608], trim: 0xff7a20 }, white: { col: [0xf4f4f8, 0x9098b0], trim: 0xc8e4ff }, young: { col: [0x3aa8c8, 0x14506e], trim: 0xc8f4ff } };
 export const CLONE = [0x4fd8ff, 0xc58cff, 0xffcf5a];
 
 // ---- cape: one parametric sheet, recomputed each frame ----
@@ -38,7 +38,7 @@ const KEYS = Object.keys(P0);
 export class Rig {
   constructor({ cape = 'grey', weapon = 'sword', ghost = null, scale = 1, eye = 0xffdc8a, shadow = true, hemK = 2.4 } = {}) {
     mats(); const g = this.g = new THREE.Group(); g.scale.setScalar(scale); this.ghost = ghost; this.p = { ...P0 }; this.ph = Math.random() * 6; this.run = 0; this.hp = 1; this.hemK = hemK; this.col = ghost ?? 0xffe6b4; const cp = CAPES[cape] ?? CAPES.grey; this.capeName = cape;
-    const M = this.M = ghost ? A.ghostMat(ghost, 1.15) : bodyMat, S = parts(cp.col, cape === 'red' ? 0x2a1a28 : 0x3a3148), mk = (geo, par, m = M) => { const o = new THREE.Mesh(geo, m); o.castShadow = shadow && !ghost; o.frustumCulled = false; par.add(o); return o; }, j = (x, y, z, par) => { const n = new THREE.Group(); n.position.set(x, y, z); par.add(n); return n; };
+    const M = this.M = ghost ? A.ghostMat(ghost, 1.15) : bodyMat, S = parts(cp.col, { red: 0x2a1a28, gold: 0xa87830, ember: 0x2a1210, white: 0x8890a8, order: 0x2e3a66 }[cape] ?? 0x3a3148), mk = (geo, par, m = M) => { const o = new THREE.Mesh(geo, m); o.castShadow = shadow && !ghost; o.frustumCulled = false; par.add(o); return o; }, j = (x, y, z, par) => { const n = new THREE.Group(); n.position.set(x, y, z); par.add(n); return n; };
     this.root = j(0, 0, 0, g); this.hip = j(0, .72, 0, this.root); const leg = (s) => { const h = j(s * .11, 0, 0, this.hip); mk(S.thigh, h); const n = j(0, -.35, 0, h); mk(S.shin, n); return [h, n]; }; [this.Lr, this.Kr] = leg(-1); [this.Ll, this.Kl] = leg(1);
     this.tor = j(0, 0, 0, this.hip); mk(S.torso, this.tor); const arm = (s) => { const a = j(s * .22, .5, 0, this.tor); mk(S.upper, a); const n = j(0, -.28, 0, a); mk(S.fore, n); return [a, n, j(0, -.26, .01, n)]; }; [this.Ar, this.Er, this.Hr] = arm(-1); [this.Al, this.El, this.Hl] = arm(1);
     this.hd = j(0, .62, 0, this.tor); mk(S.hood, this.hd); if (!ghost) mk(S.dark, this.hd, darkMat); this.eyes = mk(S.eyes, this.hd, A.glow(ghost ?? eye, ghost ? 3 : 4)); this.eyes.castShadow = false;
