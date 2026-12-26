@@ -49,7 +49,7 @@ Lágyan indul és áll meg, bossharcnál sem kapja el a fejét, és ha közel va
 
 ### Telefonon
 
-Fektetve, teljes képernyőn. A bal hüvelykujj alatt ott a kar, ahol leteszed; a jobb alatt a gombok (vágás, ugrás, villanás, mágia, hurok, robbantás, homokóra), a szabad részen húzva forog a kamera. Csak az a gomb látszik, amit már tudsz; a halvány most nem használható. A tippek ugyanazokat a jeleket mutatják. Az ujj át is gördülhet egyik gombról a másikra (villanás, majd vágás).
+Fektetve, teljes képernyőn. A bal hüvelykujj alatt ott a kar, ahol leteszed; a jobb alatt a gombok (**jobb alul a legnagyobb az ugrás, fölötte kisebben az ütés**, körülöttük villanás, mágia, hurok, robbantás, homokóra), a szabad részen húzva forog a kamera. Csak az a gomb látszik, amit már tudsz; a halvány most nem használható. A tippek ugyanazokat a jeleket mutatják. Az ujj át is gördülhet egyik gombról a másikra (villanás, majd vágás).
 
 - Az első koppintás teljes képernyőre vált és fektetve rögzít (Android). iPhone-on a Safari ezt nem engedi: ott a Megosztás → Főképernyőhöz adás után, az ikonról indítva teljes képernyős.
 - Állítva megáll az idő, és szól, hogy fordítsd el. Kilépéskor, háttérbe téve szünetel, a hang is elhallgat.
@@ -93,6 +93,8 @@ Minden őrző teste a saját szabályát mutatja: az Ingaőr szeme csak akkor ny
 
 - Kard (kiegyensúlyozott), két penge (gyors), inga-kasza (lassú, széles). Az elején választasz, a szigetek közti pihenőhelyen cserélhetsz.
 - Gyors, folyékony ütéssorok megállás nélkül: bármelyik ütésből azonnal villanhatsz vagy ugorhatsz.
+- **Csapások (`src/swings.js`):** minden fegyvernek négy földi ütéssora van, ezek váltják egymást, és van külön légi sora, villanásból vágása és lecsapása (átlós, felfelé, vízszintes, visszakezes, szúrás, pörgés, fejfölötti, szaltós). A kar a penge útját követi, a fénycsík a penge valódi nyoma. Minden csapás onnan indul, ahol az előző véget ért. A sebzés, az időzítés és a hatótáv nem függ tőlük. A klónok ugyanazt ismétlik.
+- Az utazó indulásnál, fékezésnél és fordulásnál beledől, ébren lévő ellenfél közelében harci állást vesz fel. Az ellenfél arra tántorodik, amerre a penge ment.
 - **Erőcsapás:** amikor a klónod ütni készül melletted, gyűrű zárul az ellenfélre. Üss, amikor aranyra vált (a klón ütése előtt fél másodperccel már jó): odalendülsz, és közösen, nagyot csaptok. A közelben álló többi ellenfelet is megsebzi, és több klónnal erősebb.
 - Közös csapás: ha a klónoddal negyed másodpercen belül találod el ugyanazt az ellenfelet, nagyot sebez, és **gyógyít**.
 - A köpenyed az életerőd: szakad és halványul. Az utolsó életnél lüktet a kép széle, és elhalkul a zene.
@@ -201,6 +203,7 @@ Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, leb
 - **Az utad:** szigetenként az idő, és hogy hányszor estél el úton, az őrzőnél és az emléknél. A befejezésnél, a szünetben és a Szigetek oldalon nyílik meg, szövegként kimásolható. Sehova nem küldi el magától. Mérés: `node tools/way.cjs`.
 - A látványtervek kb. 1 millió háromszögből állnak. **Átlagos laptophoz ezt nagyjából a felére csökkentem**, és a játék magától állítja a felbontást, hogy folyamatos maradjon.
 
+- Csak az a felhő és szikra rajzolódik, ami látszik, elölről hátrafelé; a matt felületek fénye rövidebb képlettel készül, ugyanazzal a képpel.
 - Ha lassul a gép, lépésenként egyszerűsít: felbontás, felhők és árnyék, fű, végül egyenletes 30 kép. 120 Hz-es kijelzőn is csak 60 képet rajzol, hogy ne melegedjen. Minden látványprogram betöltéskor fordul le, harc közben egy sem (`node tools/shaders.cjs 4`).
 
 **Építési sorrend**

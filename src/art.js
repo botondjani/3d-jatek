@@ -22,8 +22,10 @@ vec3 atmos(vec3 c){ vec3 d=vWP-cameraPosition; float L=length(d); d/=L;
  float s=pow(max(dot(d,uSun),0.),5.); return mix(c,mix(uFog,uFogSun,s),f);} `;
 export function mat(o = {}) {
   const { rim = 0.35, fogMul = 1, sway = 0, hem = null, cut = false, ...rest } = o; const fm = typeof fogMul === 'object' ? fogMul : { value: fogMul }; if (rest.vertexColors === undefined && rest.map) rest.vertexColors = false;
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.88, metalness: 0, ...rest });
+  const { roughness: ro = .88, metalness: me = 0, ...plain } = rest, dull = !me && ro >= .85; // stone, cloth, grass: the same light as the standard model, without its tables and the terms that are nothing here
+  const m = dull ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, ...plain }) : new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, ...rest, roughness: ro, metalness: me });
   m.onBeforeCompile = (s) => {
+    if (dull) s.fragmentShader = s.fragmentShader.replace('#include <lights_lambert_pars_fragment>', THREE.ShaderChunk.lights_lambert_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', `if (dotNL > 0.) { vec3 h = normalize( directLight.direction + geometryViewDir ); float nv = saturate( dot( geometryNormal, geometryViewDir ) ), nh = dot( geometryNormal, h ), f = .04 + .96 * exp2( ( -5.55473 * dot( geometryViewDir, h ) - 6.98316 ) * dot( geometryViewDir, h ) ), d = 1. - .4003 * nh * nh; reflectedLight.directDiffuse += irradiance * RECIPROCAL_PI * ( material.diffuseColor * ( 1. - f ) + f * .5997 / ( d * d ) * .5 / max( mix( 2. * dotNL * nv, dotNL + nv, .7744 ), 1e-4 ) ); }`).replace('irradiance * BRDF_Lambert( material.diffuseColor )', 'irradiance * BRDF_Lambert( material.diffuseColor ) * .955'));
     Object.assign(s.uniforms, U, { uFogMul: fm, uRimK: { value: rim } }, hem ? { uHemC: hem.c, uHemK: hem.k } : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime,uWind;')
       .replace('#include <common>', hem ? '#include <common>\nattribute float aV; varying float vHem;' : '#include <common>')
@@ -48,7 +50,7 @@ export function mat(o = {}) {
         #include <opaque_fragment>
         gl_FragColor.rgb=atmos(gl_FragColor.rgb);`);
   };
-  m.customProgramCacheKey = () => `a${sway}${hem ? 'h' : ''}${cut ? 'c' : ''}`;
+  m.customProgramCacheKey = () => `a${dull ? 'd' : ''}${sway}${hem ? 'h' : ''}${cut ? 'c' : ''}`;
   return m;
 }
 export function ghostMat(color, k = 1) {
@@ -122,7 +124,7 @@ export function sky(p) {
          float mw=pow(max(0.,1.-abs(dot(v,normalize(vec3(.55,.42,-.5))))*2.6),2.)*fb(v.xy*7.+v.z*5.); col+=st*mw*vec3(.42,.38,.85)*.75*smoothstep(-.02,.3,y);} 
        gl_FragColor=vec4(col,1.); }`,
   });
-  const o = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), m); o.frustumCulled = false; o.renderOrder = -10; return o;
+  const o = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), m); o.frustumCulled = false; o.renderOrder = 100; return o; // drawn last: only where nothing stands in front of it
 }
 
 // ---------- cloud sea: endless, wraps around the camera ----------
@@ -150,7 +152,15 @@ export function cloudSea(seed = 5) {
   const far = new THREE.InstancedMesh(g.userData.lod[1][0], make(0, 1.2), 560);
   for (let i = 0; i < far.count; i++) { const rr = 230 + Math.pow(R(), .75) * 1400, a = R() * 6.2832, k = 16 + rr * .036, sy = k * (.62 + R() * .75); M.compose(V(Math.cos(a) * rr, -sy * .55 + 1, Math.sin(a) * rr), Q.setFromEuler(new THREE.Euler(0, R() * 6, 0)), V(k * (1 + R() * .8), sy, k * (1 + R() * .5))); far.setMatrixAt(i, M); }
   const pl = new THREE.PlaneGeometry(4000, 4000, 1, 1); pl.rotateX(-Math.PI / 2); pl.translate(0, -11, 0);
-  for (const o of [near, far, new THREE.Mesh(pl, make(0, 0))]) { o.frustumCulled = false; g.add(o); } return g;
+  for (const o of [near, far, new THREE.Mesh(pl, make(0, 0))]) { o.frustumCulled = false; o.renderOrder = 50; g.add(o); }
+  // only the clouds in front of the camera are drawn, nearest first. Looked over again when the view has turned or moved a little; the margins cover what lies between
+  const L = [near, far].map((m, j) => { const s = m.instanceMatrix.array.slice(), n = m.count; return { m, s, P: j ? 0 : P, I: Array.from({ length: n }, (_, i) => { const e = s.subarray(i * 16, i * 16 + 16); return { i, x: e[12], y: e[13], z: e[14], d: 0, r: 1.12 * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])) + 6 }; }) }; });
+  const c2 = new THREE.PerspectiveCamera(), F = new THREE.Frustum(), S = new THREE.Sphere(), old = { p: V(1e9, 0, 0), q: new THREE.Quaternion(), f: 0, a: 0, y: 0 };
+  g.userData.cull = (c) => { const y0 = U.uSeaY.value; if (old.p.distanceToSquared(c.position) < 9 && old.q.angleTo(c.quaternion) < .05 && Math.abs(old.f - c.fov) < 1 && old.a === c.aspect && Math.abs(old.y - y0) < 1) return;
+    old.p.copy(c.position); old.q.copy(c.quaternion); old.f = c.fov; old.a = c.aspect; old.y = y0; c2.position.copy(c.position); c2.quaternion.copy(c.quaternion); c2.fov = c.fov + 9; c2.aspect = c.aspect; c2.near = .1; c2.far = 5000; c2.updateProjectionMatrix(); c2.updateMatrixWorld(); F.setFromProjectionMatrix(M.multiplyMatrices(c2.projectionMatrix, c2.matrixWorldInverse));
+    for (const { m, s, P: w, I } of L) { const A = [], h = w / 2; for (const o of I) { let x = o.x + c.position.x, z = o.z + c.position.z, edge = false; if (w) { x = o.x + Math.floor((c.position.x - o.x) / w + .5) * w; z = o.z + Math.floor((c.position.z - o.z) / w + .5) * w; edge = Math.abs(x - c.position.x) > h - 4 || Math.abs(z - c.position.z) > h - 4; } S.center.set(x, o.y + y0, z); S.radius = o.r; if (!edge && !F.intersectsSphere(S)) continue; o.d = S.center.distanceToSquared(c.position); A.push(o); }
+      A.sort((a, b) => a.d - b.d); const T = m.instanceMatrix.array; A.forEach((o, i) => { for (let k = 0, a = o.i * 16, b = i * 16; k < 16; k++) T[b + k] = s[a + k]; }); m.count = A.length; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, A.length * 16); m.instanceMatrix.needsUpdate = true; } };
+  return g;
 }
 
 // ---------- the giant clock ----------
