@@ -1,0 +1,93 @@
+// The cloaked traveller: jointed rig, procedural animation, living cape that shows health.
+import * as A from './art.js';
+const { THREE, V, C, lerp, clamp, smooth, at, cyl, box, paint, merge, rng } = A;
+const GOLD = 0xe8b45a, PI = Math.PI;
+export const CAPES = { grey: { col: [0x8b8c92, 0x4a4b54], trim: null }, teal: { col: [0x0f7276, 0x0a3f4c], trim: GOLD }, indigo: { col: [0x4a44b0, 0x1e1a50], trim: 0x9ad0ff }, ivory: { col: [0xf2e6d2, 0xa88a86], trim: 0xffc890 }, red: { col: [0x9a2430, 0x360a1c], trim: 0xff6a3a } };
+export const CLONE = [0x4fd8ff, 0xc58cff, 0xffcf5a];
+
+// ---- cape: one parametric sheet, recomputed each frame ----
+const NU = 18, NV = 13, CR = (() => { const r = rng(5); return Array.from({ length: NU + 1 }, (_, i) => [i % 2, r()]); })();
+function capeTopo() { const idx = [], v = []; for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) v.push(j / NV); const W = NU + 1; for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const q = j * W + i; idx.push(q, q + 1, q + W, q + 1, q + W + 1, q + W); } return { idx, v }; }
+const TOPO = capeTopo();
+function capeWrite(arr, p) {
+  let n = 0; const wl = Math.hypot(p.wx, p.wz, p.wy);
+  for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+    const [odd, r] = CR[i], hem = 1 - p.torn * (odd ? .07 + r * .2 : r * .07), u = i / NU * 2 - 1, v = j / NV * hem, a = u * lerp(2.35, lerp(1.75, 1.45, p.spread - 1), smooth(0, .4, v)), rad = lerp(.17, .31, smooth(0, .16, v)) + v * v * .26 + v * .06 + Math.cos(u * 15 + p.ph * .3) * .03 * v * (1.2 - Math.abs(u) * .4), k = v ** 1.6;
+    arr[n++] = Math.sin(a) * rad * (1 + (p.spread - 1) * v * 1.5) + p.wx * k + Math.sin(v * 7 + p.ph + u * 2) * p.wave * k;
+    arr[n++] = 1.36 - v * 1.22 * (1 - Math.min(.5, wl * .3) * v) + p.wy * k + Math.sin(v * 5.5 + p.ph + u * 3) * p.wave * k;
+    arr[n++] = -Math.cos(a) * rad - p.wz * k + Math.cos(v * 6 + u * 4 + p.ph) * p.wave * 1.2 * k;
+  }
+}
+const cache = new Map(), once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+function parts(cloth, tunic) {
+  return once(`p${cloth}${tunic}`, () => {
+    const lt = 0x6a4636, dk = C(tunic).multiplyScalar(.6), hp = [], hi = [], nu = 14, nv = 8; for (let b = 0; b <= nv; b++) for (let a = 0; a <= nu; a++) { const t = (a / nu * 2 - 1) * lerp(2.45, 2.62, b / nv), v = b / nv, y = v * .47 - .06, r0 = Math.sqrt(Math.max(0, 1 - Math.max(0, (v - .28) / .74) ** 2.2)) * .245 + .012, back = Math.cos(t) * .5 + .5; hp.push(Math.sin(t) * r0 * .96, y + back * v * .04 - (1 - back) * v * .02, -Math.cos(t) * r0 * 1.06 - back * v * v * .15 + (1 - back) * .055 * Math.sin(v * 3.1)); }
+    for (let b = 0; b < nv; b++) for (let a = 0; a < nu; a++) { const q = b * (nu + 1) + a; hi.push(q, q + 1, q + nu + 1, q + 1, q + nu + 2, q + nu + 1); } const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3)); hg.setIndex(hi); const rr = rng(8), c0 = C(cloth[0]), c1 = C(cloth[1]);
+    return { thigh: at(cyl(.085, .07, .36, 6, dk), 0, -.17, 0), shin: merge([at(cyl(.075, .06, .3, 6, lt), 0, -.13, 0), at(cyl(.088, .088, .05, 6, GOLD), 0, -.02, 0), at(box(.13, .1, .25, C(lt).multiplyScalar(.75), .01), 0, -.32, .045)]),
+      torso: merge([at(cyl(.17, .19, .52, 8, tunic, .015), 0, .3, 0), at(cyl(.17, .3, .42, 9, tunic, .02), 0, -.05, 0), at(cyl(.205, .205, .07, 8, lt), 0, .1, 0), at(cyl(.06, .06, .05, 8, GOLD), 0, .1, .205, PI / 2), at(cyl(.24, .19, .13, 9, cloth[0], .02), 0, .55, 0), at(cyl(.05, .05, .03, 8, GOLD), 0, .59, .215, PI / 2 - .2)]),
+      upper: merge([at(cyl(.065, .055, .3, 6, tunic), 0, -.13, 0), at(paint(new THREE.IcosahedronGeometry(.1, 0), cloth[0]), 0, .02, 0)]), fore: merge([at(cyl(.05, .062, .24, 6, lt), 0, -.1, 0), at(paint(new THREE.IcosahedronGeometry(.062, 0), 0x2a2230), 0, -.25, 0)]),
+      hood: paint(hg, (x, y) => c0.clone().lerp(c1, clamp(.45 - y + (rr() - .5) * .16))), dark: at(new THREE.IcosahedronGeometry(1, 1), 0, .13, .01, 0, 0, 0, [.185, .2, .185]), eyes: merge([-1, 1].map((s) => at(new THREE.SphereGeometry(1, 8, 6), s * .07, .15, .185, 0, 0, s * -.12, [.027, .036, .014]))) };
+  });
+}
+const wgeo = (k) => once('w' + k, () => A.weapon(k).children[0].geometry);
+export const REACH = { sword: 2.5, dual: 2.1, scythe: 3.2 };
+let bodyMat, metMat, darkMat; const mats = () => { bodyMat ??= A.mat({ rim: .55, side: 2 }); metMat ??= A.mat({ rim: 1, metalness: .55, roughness: .35 }); darkMat ??= new THREE.MeshBasicMaterial({ color: 0x07060c }); };
+
+const P0 = { arx: .25, ary: 0, arz: -.28, er: .35, wr: 2.35, alx: .05, aly: 0, alz: .2, el: .3, wl: 2.35, lr: .06, ll: -.08, kr: 0, kl: .05, tx: 0, ty: 0, tz: 0, hx: 0, hy: 0, y: 0, rx: 0, rz: 0 };
+const KEYS = Object.keys(P0);
+export class Rig {
+  constructor({ cape = 'grey', weapon = 'sword', ghost = null, scale = 1, eye = 0xffdc8a, shadow = true, hemK = 2.4 } = {}) {
+    mats(); const g = this.g = new THREE.Group(); g.scale.setScalar(scale); this.ghost = ghost; this.p = { ...P0 }; this.ph = Math.random() * 6; this.run = 0; this.hp = 1; this.hemK = hemK; this.col = ghost ?? 0xffe6b4; const cp = CAPES[cape] ?? CAPES.grey; this.capeName = cape;
+    const M = this.M = ghost ? A.ghostMat(ghost, 1.15) : bodyMat, S = parts(cp.col, cape === 'red' ? 0x2a1a28 : 0x3a3148), mk = (geo, par, m = M) => { const o = new THREE.Mesh(geo, m); o.castShadow = shadow && !ghost; o.frustumCulled = false; par.add(o); return o; }, j = (x, y, z, par) => { const n = new THREE.Group(); n.position.set(x, y, z); par.add(n); return n; };
+    this.root = j(0, 0, 0, g); this.hip = j(0, .72, 0, this.root); const leg = (s) => { const h = j(s * .11, 0, 0, this.hip); mk(S.thigh, h); const n = j(0, -.35, 0, h); mk(S.shin, n); return [h, n]; }; [this.Lr, this.Kr] = leg(-1); [this.Ll, this.Kl] = leg(1);
+    this.tor = j(0, 0, 0, this.hip); mk(S.torso, this.tor); const arm = (s) => { const a = j(s * .22, .5, 0, this.tor); mk(S.upper, a); const n = j(0, -.28, 0, a); mk(S.fore, n); return [a, n, j(0, -.26, .01, n)]; }; [this.Ar, this.Er, this.Hr] = arm(-1); [this.Al, this.El, this.Hl] = arm(1);
+    this.hd = j(0, .62, 0, this.tor); mk(S.hood, this.hd); if (!ghost) mk(S.dark, this.hd, darkMat); this.eyes = mk(S.eyes, this.hd, A.glow(ghost ?? eye, ghost ? 3 : 4)); this.eyes.castShadow = false;
+    const cg = new THREE.BufferGeometry(), arr = this.ca = new Float32Array((NU + 1) * (NV + 1) * 3), cc = [], c0 = C(cp.col[0]), c1 = C(cp.col[1]), r = rng(4), t = C(0); for (const v of TOPO.v) { t.copy(c0).lerp(c1, clamp(v * .9 + (r() - .5) * .12)); cc.push(t.r, t.g, t.b); }
+    cg.setAttribute('position', new THREE.BufferAttribute(arr, 3).setUsage(THREE.DynamicDrawUsage)); cg.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); cg.setAttribute('aV', new THREE.Float32BufferAttribute(TOPO.v, 1)); cg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(arr.length).fill(.577), 3)); cg.setIndex(TOPO.idx);
+    this.hem = { c: { value: C(cp.trim ?? 0xcfd6e4) }, k: { value: cp.trim ? hemK : .16 } }; this.trim = !!cp.trim; this.capeM = ghost ? M : A.mat({ rim: .55, side: 2, hem: this.hem }); this.capeG = j(0, -.72, 0, this.tor); this.cape = mk(cg, this.capeG, this.capeM); this.cp = { wx: 0, wy: 0, wz: .2, wave: .04, spread: 1, torn: .4, ph: 0 };
+    this.arc = A.slashArc(this.col, { r: 1, w: .32, k: 2 }); this.arc.material = this.arc.material.clone(); this.arc.material.uniforms = { c: { value: C(this.col).multiplyScalar(ghost ? 1.5 : 2.1) }, h: { value: 0 }, dirn: { value: 1 } }; this.arc.material.fragmentShader = 'varying vec2 u; uniform vec3 c; uniform float h,dirn; void main(){ float x=dirn>0.?u.x:1.-u.x; float tr=smoothstep(h-.62,h,x)*step(x,h); float a=pow(1.-u.y,1.6)*tr; if(a<.01) discard; gl_FragColor=vec4(c*(.5+pow(1.-u.y,6.)*1.5),a); }'; this.arc.visible = false; this.arc.frustumCulled = false; g.add(this.arc);
+    this.setWeapon(weapon); this.tick({ a: 'idle' }, .016, V(0, 0, 0));
+  }
+  setWeapon(k) { this.weapon = k; for (const h of [this.Hr, this.Hl]) h.clear(); const put = (w, h) => { const o = new THREE.Mesh(wgeo(w), this.ghost ? this.M : metMat); o.castShadow = !this.ghost; h.add(o); }; if (k === 'dual') { put('minute', this.Hr); put('hour', this.Hl); } else if (k) put(k, this.Hr); }
+  // s: {a: state, v: speed, vy, at: 0..1 attack progress, ai: combo index, side, turn}
+  target(s) {
+    const q = { ...P0 }, T = this.ph, w = this.weapon, v = s.v ?? 0; if (w === 'scythe') Object.assign(q, { arx: .9, arz: -.35, er: .55, wr: 1.45 });
+    const br = Math.sin(T * 1.6) * .02; q.tx = br; q.alz += br; q.hy = Math.sin(T * .43) * .12;
+    switch (s.a) {
+      case 'run': { const k = clamp(v / 6), r = this.run, S = Math.sin(r), D = Math.cos(r); Object.assign(q, { lr: S * .95 * k, ll: -S * .95 * k, kr: clamp(.55 - D * .95, 0, 1.7) * k, kl: clamp(.55 + D * .95, 0, 1.7) * k, arx: w === 'scythe' ? .7 + S * .12 : -S * .8 * k - .2, er: .9, wr: w === 'scythe' ? 1.3 : 2.0, alx: S * .95 * k, el: 1, alz: .25, tx: .2 + .22 * k, hx: -.2 * k, ty: S * .13 * k, y: Math.abs(D) * .07 * k - .04, rz: (s.turn ?? 0) * -.16 }); break; }
+      case 'jump': Object.assign(q, { lr: -.45, ll: 1.0, kr: .75, kl: 1.25, arx: 1.5, arz: -.75, er: .3, alx: .3, alz: 1.2, el: .4, tx: .12, hx: -.15 }); break;
+      case 'fall': Object.assign(q, { lr: .3, ll: -.25, kr: .55, kl: .35, arx: .9, arz: -1.15, er: .35, alx: .5, alz: 1.25, el: .35, tx: .05, hx: .22 }); break;
+      case 'glide': Object.assign(q, { lr: -.35 + Math.sin(T * 3) * .08, ll: -.55, kr: .45, kl: .7, arx: 1.45, arz: -1.3, er: .1, alx: 1.45, alz: 1.3, el: .1, tx: .8, hx: -.65, wr: 1.6, rz: (s.turn ?? 0) * -.35 }); break;
+      case 'dash': Object.assign(q, { lr: -.95, ll: .75, kr: .5, kl: 1.0, arx: -1.15, arz: -.4, er: .15, alx: -1.05, alz: .4, el: .15, tx: .85, hx: -.6, y: -.16 }); break;
+      case 'wall': { const S = Math.sin(this.run), D = Math.cos(this.run); Object.assign(q, { lr: S, ll: -S, kr: clamp(.55 - D, 0, 1.6), kl: clamp(.55 + D, 0, 1.6), arx: -S * .8, er: .9, alx: S * .9, el: 1, tx: .25, rz: -s.side * .42, alz: s.side > 0 ? 1.1 : .3, arz: s.side < 0 ? -1.1 : -.3 }); break; }
+      case 'hit': { const t = s.at ?? 0, e = smooth(.12, .62, t), wd = smooth(0, .14, t), i = s.ai ?? 0, last = s.fin; let d = i % 2 ? -1 : 1; if (last && w !== 'dual') { Object.assign(q, { arx: lerp(2.9, .5, e), arz: -.2, er: lerp(.7, .1, e), wr: lerp(2.6, 1.25, e), alx: lerp(2.4, .3, e), alz: .15, el: .5, tx: lerp(-.3, .62, e), ll: .75, lr: -.6, kl: .7, kr: .25, y: lerp(.05, -.14, e), hx: lerp(0, -.35, e) }); }
+        else { Object.assign(q, { ty: lerp(1.0, -1.0, e) * d * -wd, arx: 1.45, ary: lerp(-.9, .9, e) * d, arz: -.35, er: .12, wr: 1.55, ll: d > 0 ? .8 : -.5, lr: d > 0 ? -.55 : .75, kl: d > 0 ? .7 : .25, kr: d > 0 ? .25 : .7, tx: .24, y: -.1, hy: lerp(-.8, .8, e) * d * wd, alx: -.6, alz: .8, el: .6 }); if (w === 'dual') Object.assign(q, { alx: 1.35, aly: lerp(.9, -.9, e) * d, alz: .35, el: .15, wl: 1.55 }); if (w === 'scythe') Object.assign(q, { alx: 1.1, alz: -.1, el: .5, ty: lerp(1.5, -1.5, e) * d * -1 }); } break; }
+      case 'hurt': Object.assign(q, { tx: -.45, hx: .5, arx: -.4, arz: -1, alx: -.4, alz: 1, lr: .5, ll: -.2, kr: .6 }); break; case 'land': Object.assign(q, { y: -.24, ll: .7, lr: .55, kl: 1.3, kr: 1.2, tx: .4, hx: -.2, arz: -.7, alz: .7 }); break;
+      case 'kneel': Object.assign(q, { y: -.36, ll: 1.45, kl: 1.5, lr: -.15, kr: 1.45, tx: .3, hx: .45, arx: .75, er: .2, wr: 1.0 }); break; case 'sit': Object.assign(q, { y: -.62, ll: 1.5, lr: 1.4, kl: .35, kr: .5, tx: -.05, hx: .35, arx: .5, alx: .5 }); break; case 'lie': Object.assign(q, { rx: -1.5, y: -.6, arz: -.9, alz: 1, arx: 0, alx: 0, wr: 2.8, ll: .05, lr: -.1, kl: .3 }); break;
+      case 'tumble': Object.assign(q, { rx: -1.25 + Math.sin(T * .7) * .25, rz: Math.sin(T * .5) * .35, arx: 1.1, arz: -1.4, alx: 1.3, alz: 1.4, lr: .5 + Math.sin(T) * .2, ll: .1 - Math.sin(T * 1.2) * .2, kr: .7, kl: .9, hx: -.3, tx: -.25 }); break; case 'raise': Object.assign(q, { arx: 2.75, arz: -.3, er: .25, wr: 2.85, alx: .3, alz: .6, el: .6, lr: -.35, ll: .5, kl: .3, tx: -.12, ty: -.25, hx: -.12, hy: .25 }); break; case 'point': Object.assign(q, { arx: 1.55, arz: -.1, er: .02, wr: 1.55, alx: -.2, alz: .35, ty: .35, hy: -.3 }); break; case 'sad': Object.assign(q, { tx: .22, hx: .5, arx: .05, arz: -.12, alz: .12, er: .1, el: .1, wr: 2.6 }); break; case 'hands': Object.assign(q, { tx: .15, hx: .5, arx: .8, ary: .4, er: 1.1, alx: .8, aly: -.4, el: 1.1, wr: 2.6 }); break; case 'look': Object.assign(q, { hx: -.3, hy: Math.sin(T * .5) * .3, tx: -.06, lr: .2, ll: -.12 }); break; case 'carve': Object.assign(q, { arx: 1.7 + Math.sin(T * 9) * .12, ary: Math.sin(T * 7) * .15, er: .3, wr: 1.6, tx: .1, hx: -.05 }); break; case 'guard': Object.assign(q, { arx: 1.15, ary: -.4, arz: -.1, er: .8, wr: 1.57, alx: .95, aly: .3, el: 1, wl: 1.57, lr: -.35, ll: .4, kr: .1, kl: .45, tx: .12, ty: .3, hy: -.3, y: -.05 }); break;
+    } if (w === 'scythe' && ['jump', 'fall', 'glide', 'dash', 'wall'].includes(s.a)) q.wr = 1.1; return q;
+  }
+  tick(s, dt, vel, wind = 0) {
+    this.ph += dt; const v = s.v ?? 0; this.run += v * dt * 1.75; const q = this.target(s), p = this.p, k = 1 - Math.exp(-dt * (s.a === 'hit' ? 46 : s.a === 'dash' ? 30 : s.a === 'hurt' ? 26 : s.slow ? 2.4 : 15)); for (const n of KEYS) p[n] += (q[n] - p[n]) * k;
+    const R = (o, x, y, z) => o.rotation.set(x, y, z); R(this.Ar, -p.arx, p.ary, p.arz); R(this.Er, -p.er, 0, 0); R(this.Hr, p.wr, 0, 0); R(this.Al, -p.alx, p.aly, p.alz); R(this.El, -p.el, 0, 0); R(this.Hl, p.wl, 0, 0); R(this.Lr, -p.lr, 0, 0); R(this.Ll, -p.ll, 0, 0); R(this.Kr, p.kr, 0, 0); R(this.Kl, p.kl, 0, 0); R(this.tor, p.tx, p.ty, p.tz); R(this.hd, p.hx, p.hy, 0); this.hip.position.y = .72 + p.y; R(this.root, p.rx, 0, p.rz);
+    if (vel) { // cape follows motion in local space
+      const y = this.g.rotation.y, cs = Math.cos(y), sn = Math.sin(y), lx = vel.x * cs - vel.z * sn, lz = vel.x * sn + vel.z * cs, c = this.cp, f = 1 - Math.exp(-dt * 7), gl = s.a === 'glide', w = wind + .12 + Math.sin(this.ph * .8) * .06; const lim = (x, m) => clamp(x, -m, m);
+      c.wx += (lim(-lx * .075, .7) + w * .35 - c.wx) * f; c.wz += (clamp(lz * .1, -.12, .95) + w * .5 - c.wz) * f; c.wy += (clamp(-vel.y * .055, -.05, .75) + (gl ? .35 : 0) - c.wy) * f; c.spread += ((gl ? 1.75 : 1) - c.spread) * f; const sp = Math.hypot(lx, lz, vel.y); c.wave += (.025 + Math.min(.085, sp * .009) + wind * .05 - c.wave) * f; c.ph -= dt * (2.2 + Math.min(11, sp * 1.3) + wind * 4); }
+    const h = this.hp, c = this.cp, tn = lerp(2.3, this.trim ? .7 : .35, h); c.torn += (tn - c.torn) * (1 - Math.exp(-dt * 5)); capeWrite(this.ca, c); this.cape.geometry.attributes.position.needsUpdate = true;
+    if (!this.ghost) { this.capeM.color.setScalar(lerp(.42, 1, h)); this.hem.k.value = (this.trim ? this.hemK : .22) * (h < .25 ? .35 + .35 * Math.sin(this.ph * 9) : lerp(.25, 1, h)); }
+    const a = this.arc; if (s.a === 'hit' && s.at > .1 && s.at < .95) { a.visible = true; const r = REACH[this.weapon] ?? 2.4, i = s.ai ?? 0; a.scale.set(r, 1, r); a.position.set(0, 1.05, 0); if (s.fin && this.weapon !== 'dual') { a.rotation.set(0, 0, 1.45); a.material.uniforms.dirn.value = -1; } else { a.rotation.set(0, 0, (i % 2 ? -.22 : .22)); a.material.uniforms.dirn.value = i % 2 ? 1 : -1; } a.material.uniforms.h.value = lerp(.05, 1.75, smooth(.08, .85, s.at)); } else a.visible = false;
+  }
+  dispose() { this.g.removeFromParent(); this.cape.geometry.dispose(); if (!this.ghost) this.capeM.dispose(); }
+}
+
+// the face under the hood, seen only once
+export function oldFace() {
+  const g = new THREE.Group(), sk = 0xd8a888, sd = 0xb07c66, hr = 0xe6e2da, r = rng(3), P = [], head = A.jit(new THREE.IcosahedronGeometry(1, 3), .035, 2), p = head.attributes.position;
+  for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const f = Math.max(0, z); x *= .86 - Math.max(0, -y) * .16; if (z > .3) { z += Math.exp(-(x * x * 26 + (y + .02) ** 2 * 9)) * .3; z -= Math.exp(-((Math.abs(x) - .3) ** 2 * 60 + (y - .13) ** 2 * 80)) * .17; z += Math.exp(-((Math.abs(x) - .32) ** 2 * 22 + (y + .2) ** 2 * 28)) * .08; z += Math.exp(-((Math.abs(x) - .28) ** 2 * 26 + (y - .33) ** 2 * 120)) * .1; } if (y < -.3 && f) z -= .05; p.setXYZ(i, x, y * 1.18, z * .94); }
+  P.push(paint(head, (x, y, z) => { const m = Math.exp(-((Math.abs(x) - .3) ** 2 * 50 + (y - .02) ** 2 * 30)) * (z > 0 ? 1 : 0); return A.mixc(sk, sd, .15 + r() * .22 + m * .7 + (Math.abs(y - .62) < .04 && z > .3 ? .5 : 0)); }));
+  const tuft = (n, f) => { for (let i = 0; i < n; i++) P.push(f(i, r)); }, cone = (l, w, c) => paint(new THREE.ConeGeometry(w, l, 4), c), hc = () => A.mixc(hr, 0xa8a4a0, r());
+  tuft(46, () => { const a = (r() - .5) * 2.3, v = r(), x = Math.sin(a) * (.8 - v * .3), z = Math.cos(a) * (.78 - v * .1), l = .5 + r() * .7 * (1 - Math.abs(a) * .3); return at(cone(l, .1 + r() * .05, hc()), x, -.62 - v * .3 - l * .28, z, PI + .12, 0, -x * .25); }); tuft(16, (i) => { const s = i % 2 ? 1 : -1, t = r(); return at(cone(.36, .06, hc()), s * (.1 + t * .24), -.36 - t * .1, .98 - t * .13, 0, 0, s * (1.9 + t * .5)); });
+  tuft(18, (i) => { const s = i % 2 ? 1 : -1, t = r(); return at(cone(.2, .045, hc()), s * (.15 + t * .3), .37 + Math.sin(t * 2.6) * .05, .93 - t * .12, .5, 0, s * (-1.2 + t * .5)); }); tuft(60, () => { const a = PI + (r() - .5) * 4.3, v = r(), l = .7 + r() * .6; return at(cone(l, .13, hc()), Math.sin(a) * .86, .75 - v * 1.1, Math.cos(a) * .82, PI - .15, 0, Math.sin(a) * .22); }); tuft(26, () => { const a = r() * 6.3; return at(cone(.5, .16, hc()), Math.sin(a) * .5, 1.02, Math.cos(a) * .42 - .12, Math.cos(a) * 1.25 + .2, 0, -Math.sin(a) * 1.25); });
+  const m = new THREE.Mesh(merge(P), A.mat({ rim: .6 })); g.add(m); const eye = (s) => { const e = new THREE.Group(); e.add(new THREE.Mesh(paint(new THREE.SphereGeometry(.105, 10, 8), 0xf4ece0), A.mat({ rim: 0 })), new THREE.Mesh(at(paint(new THREE.SphereGeometry(.058, 8, 6), 0x6a4a1c), 0, 0, .066), A.mat({ emissive: 0xc88a30, emissiveIntensity: .8, rim: 0 }))); e.position.set(s * .3, .15, .76); g.add(e); const lid = new THREE.Mesh(paint(new THREE.SphereGeometry(.125, 10, 5, 0, 6.3, 0, 1.45), 0xc08c74), A.mat({ rim: 0 })); lid.position.copy(e.position); lid.rotation.x = -.3; g.add(lid); return lid; }; g.userData.lids = [eye(-1), eye(1)]; const mouth = new THREE.Mesh(at(paint(new THREE.BoxGeometry(.3, .025, .04), 0x6a3a38), 0, -.53, .93), A.mat({ rim: 0 })); g.add(mouth);
+  const hood = new THREE.Mesh(paint(new THREE.TorusGeometry(1.12, .46, 6, 14, PI * 1.35), 0x5a5b64), A.mat({ rim: .6 })); hood.rotation.set(PI / 2 - .1, 0, PI * -.175 + PI); hood.position.set(0, -1.38, -.16); g.add(hood); return g;
+}

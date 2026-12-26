@@ -13,6 +13,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const U = {
   uSun: { value: V(0, 1, 0) }, uFog: { value: C(0xffffff) }, uFogSun: { value: C(0xffffff) },
   uDen: { value: 0.004 }, uRim: { value: C(0xffffff) }, uSeaY: { value: -30 }, uTime: { value: 0 }, uWind: { value: 1 },
+  uHi: { value: C(0xffffff) }, uLo: { value: C(0x8888aa) }, uCam: { value: V(0, 0, 0) },
 };
 const FOG_FN = `
 uniform vec3 uSun,uFog,uFogSun,uRim; uniform float uDen,uSeaY,uFogMul; varying vec3 vWP;
@@ -20,12 +21,14 @@ vec3 atmos(vec3 c){ vec3 d=vWP-cameraPosition; float L=length(d); d/=L;
  float f=1.-exp(-L*uDen*uFogMul); f=max(f,smoothstep(uSeaY+26.,uSeaY-4.,vWP.y)*.9*min(1.,uFogMul));
  float s=pow(max(dot(d,uSun),0.),5.); return mix(c,mix(uFog,uFogSun,s),f);} `;
 export function mat(o = {}) {
-  const { rim = 0.35, fogMul = 1, sway = 0, ...rest } = o;
+  const { rim = 0.35, fogMul = 1, sway = 0, hem = null, ...rest } = o; const fm = typeof fogMul === 'object' ? fogMul : { value: fogMul }; if (rest.vertexColors === undefined && rest.map) rest.vertexColors = false;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.88, metalness: 0, ...rest });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U, { uFogMul: { value: fogMul }, uRimK: { value: rim } });
+    Object.assign(s.uniforms, U, { uFogMul: fm, uRimK: { value: rim } }, hem ? { uHemC: hem.c, uHemK: hem.k } : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime,uWind;')
+      .replace('#include <common>', hem ? '#include <common>\nattribute float aV; varying float vHem;' : '#include <common>')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        ${hem ? 'vHem=aV;' : ''}
         ${sway ? `{ vec4 q=vec4(transformed,1.); 
         #ifdef USE_INSTANCING
         q=instanceMatrix*q;
@@ -37,13 +40,13 @@ export function mat(o = {}) {
         q=instanceMatrix*q;
         #endif
         vWP=(modelMatrix*q).xyz; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRimK;' + FOG_FN)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRimK;' + (hem ? 'uniform vec3 uHemC; uniform float uHemK; varying float vHem;' : '') + FOG_FN)
       .replace('#include <opaque_fragment>', `{ float r=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),3.); 
-        vec3 sd=normalize((viewMatrix*vec4(uSun,0.)).xyz); r*=.35+.65*max(0.,dot(normalize(normal),sd)+.35); r*=1.-smoothstep(.35,.85,abs((vec4(normalize(normal),0.)*viewMatrix).y)); outgoingLight+=uRim*r*uRimK; }
+        vec3 sd=normalize((viewMatrix*vec4(uSun,0.)).xyz); r*=.35+.65*max(0.,dot(normalize(normal),sd)+.35); r*=1.-smoothstep(.35,.85,abs((vec4(normalize(normal),0.)*viewMatrix).y)); outgoingLight+=uRim*r*uRimK; ${hem ? 'float hb=smoothstep(.03,.012,abs(vHem-.885))+.8*smoothstep(.016,.006,abs(vHem-.79)); outgoingLight+=uHemC*uHemK*hb;' : ''} }
         #include <opaque_fragment>
         gl_FragColor.rgb=atmos(gl_FragColor.rgb);`);
   };
-  m.customProgramCacheKey = () => `a${sway}`;
+  m.customProgramCacheKey = () => `a${sway}${hem ? 'h' : ''}`;
   return m;
 }
 export function ghostMat(color, k = 1) {
@@ -91,7 +94,7 @@ export function gearGeo(r, teeth, depth, spokes = 5, col = 0xc08a3e) {
   const a0 = r * .24, a1 = r * .68, gap = .16;
   for (let i = 0; i < spokes; i++) { const h = new THREE.Path(), s0 = (i / spokes) * 6.2832 + gap, s1 = ((i + 1) / spokes) * 6.2832 - gap; h.absarc(0, 0, a1, s0, s1, false); h.absarc(0, 0, a0, s1 - gap * .8, s0 + gap * .8, true); s.holes.push(h); }
   const hub = new THREE.Path(); hub.absarc(0, 0, r * .09, 0, 6.2832, false); s.holes.push(hub);
-  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: r * .018, bevelThickness: r * .018, bevelSegments: 1, curveSegments: 5 }); g.translate(0, 0, -depth / 2);
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: r * .018, bevelThickness: r * .018, bevelSegments: 1, curveSegments: 3 }); g.translate(0, 0, -depth / 2);
   const base = C(col); return paint(g, (x, y, z) => { const q = Math.hypot(x, y) / r; return base.clone().multiplyScalar(q > .84 ? .8 : q > .66 ? 1.08 : .9 + .12 * hash3(x, y, z, 3)); });
 }
 export function shapeGeo(pts, depth, col, holes = [], bev = .012) {
@@ -108,7 +111,7 @@ export function sky(p) {
     fragmentShader: `varying vec3 d; uniform vec3 a,b,c,sc,cc,uSun; uniform float st,ck,uTime;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      float fb(vec2 p){float s=0.,k=.5;for(int i=0;i<5;i++){s+=k*n(p);p=p*2.03+7.;k*=.5;}return s;}
+      float fb(vec2 p){float s=0.,k=.5;for(int i=0;i<4;i++){s+=k*n(p);p=p*2.03+7.;k*=.5;}return s;}
       void main(){ vec3 v=normalize(d); float y=v.y; vec3 col=mix(c,b,smoothstep(-.02,.24,y)); col=mix(col,a,smoothstep(.16,.8,y));
        float s=max(dot(v,uSun),0.); 
        vec2 q=v.xz/(abs(y)+.12); float f=fb(vec2(q.x*.9+uTime*.004,q.y*.45)); f=smoothstep(.46,.78,f)*smoothstep(.015,.2,y)*smoothstep(.95,.3,y); col=mix(col,mix(cc,sc,.35*pow(s,4.)),f*ck);
@@ -120,36 +123,36 @@ export function sky(p) {
   const o = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), m); o.frustumCulled = false; o.renderOrder = -10; return o;
 }
 
-// ---------- cloud sea ----------
-export function cloudSea(p, y = -30, seed = 5) {
-  const R = rng(seed), noise = new SimplexNoise({ random: R }), g = new THREE.Group();
-  const m = new THREE.ShaderMaterial({
-    uniforms: { ...U, hi: { value: C(p.cloudHi) }, lo: { value: C(p.cloudLo) }, uFogMul: { value: p.cloudFog ?? .32 } },
-    vertexShader: `varying vec3 vWP,vV; uniform float uTime; void main(){ vec4 q=vec4(position,1.);
+// ---------- cloud sea: endless, wraps around the camera ----------
+export function cloudSea(seed = 5) {
+  const R = rng(seed), g = new THREE.Group(); g.userData.mats = [];
+  const make = (P, wob) => { const m = new THREE.ShaderMaterial({
+    uniforms: { ...U, uP: { value: P }, uFogMul: { value: .32 } },
+    vertexShader: `varying vec3 vWP; uniform float uTime,uP,uSeaY; uniform vec3 uCam; void main(){ vec4 q=vec4(position,1.);
       #ifdef USE_INSTANCING
-      q=instanceMatrix*q;
+      vec3 c=instanceMatrix[3].xyz; q=instanceMatrix*q;
+      if(uP>0.){ vec2 o=floor((uCam.xz-c.xz)/uP+.5)*uP; q.xz+=o; c.xz+=o; } else { q.xz+=uCam.xz; }
+      q.y+=sin(uTime*.25+c.x*.02+c.z*.03)*${wob.toFixed(1)};
+      #else
+      q.xz+=uCam.xz;
       #endif
-      vec4 w=modelMatrix*q; w.y+=sin(uTime*.25+w.x*.02+w.z*.03)*1.2; vWP=w.xyz; vec4 mv=viewMatrix*w; vV=mv.xyz; gl_Position=projectionMatrix*mv; }`,
-    fragmentShader: `varying vec3 vWP,vV; uniform vec3 hi,lo,uSun,uFog,uFogSun; uniform float uDen,uSeaY,uFogMul;
+      q.y+=uSeaY; vWP=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
+    fragmentShader: `varying vec3 vWP; uniform vec3 uHi,uLo,uSun,uFog,uFogSun; uniform float uDen,uSeaY,uFogMul;
       void main(){ vec3 n=normalize(cross(dFdx(vWP),dFdy(vWP))); float l=dot(n,uSun)*.5+.5; float t=smoothstep(.2,.95,l*.62+n.y*.38); t=mix(t,t*smoothstep(uSeaY-8.,uSeaY+9.,vWP.y),.65);
-       vec3 c=mix(lo,hi,t); vec3 d=vWP-cameraPosition; float L=length(d); d/=L; float s=pow(max(dot(d,uSun),0.),5.); c+=uFogSun*pow(s,1.5)*t*.35;
-       float f=1.-exp(-L*uDen*uFogMul); f=max(f,smoothstep(900.,1900.,L)); gl_FragColor=vec4(mix(c,mix(uFog,uFogSun,s),f),1.); }`,
-  });
-  const base = jit(new THREE.IcosahedronGeometry(1, 3), .1, seed), N = p.cloudN ?? 2300, im = new THREE.InstancedMesh(base, m, N), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
-  for (let i = 0; i < N; i++) {
-    const rr = 18 + Math.pow(R(), .62) * 1500, a = R() * 6.2832, x = Math.cos(a) * rr, z = Math.sin(a) * rr, k = 7 + rr * .034, big = noise.noise(x * .006, z * .006);
-    const sx = k * (1 + R() * .7), sy = k * (.62 + R() * .5) * (1 + Math.max(0, big) * 1.1);
-    M.compose(V(x, y - sy * .55 + big * 7 - 1, z), Q.setFromEuler(new THREE.Euler(0, R() * 6, 0)), V(sx, sy, k * (1 + R() * .5))); im.setMatrixAt(i, M);
-  }
-  im.frustumCulled = false; g.add(im);
-  const pl = new THREE.PlaneGeometry(4200, 4200, 90, 90); pl.rotateX(-Math.PI / 2); const pp = pl.attributes.position;
-  for (let i = 0; i < pp.count; i++) pp.setY(i, noise.noise(pp.getX(i) * .008, pp.getZ(i) * .008) * 5); const pm = new THREE.Mesh(pl, m); pm.position.y = y - 13; g.add(pm);
-  return g;
+       vec3 c=mix(uLo,uHi,t); vec3 d=vWP-cameraPosition; float L=length(d); d/=L; float s=pow(max(dot(d,uSun),0.),5.); c+=uFogSun*pow(s,1.5)*t*.35;
+       float f=1.-exp(-L*uDen*uFogMul); f=max(f,smoothstep(800.,1700.,L)); gl_FragColor=vec4(mix(c,mix(uFog,uFogSun,s),f),1.); }`, }); g.userData.mats.push(m); return m; };
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = 520;
+  const near = new THREE.InstancedMesh(jit(new THREE.IcosahedronGeometry(1, 2), .1, seed), make(P, 1.2), 330);
+  for (let i = 0; i < near.count; i++) { const k = 13 + R() * 13, sy = k * (.6 + R() * .45); M.compose(V((R() - .5) * P, -sy * .5 + R() * 5 - 2, (R() - .5) * P), Q.setFromEuler(new THREE.Euler(0, R() * 6, 0)), V(k * (1 + R() * .7), sy, k * (1 + R() * .5))); near.setMatrixAt(i, M); }
+  const far = new THREE.InstancedMesh(jit(new THREE.IcosahedronGeometry(1, 1), .1, seed + 1), make(0, 1.2), 560);
+  for (let i = 0; i < far.count; i++) { const rr = 230 + Math.pow(R(), .75) * 1400, a = R() * 6.2832, k = 16 + rr * .036, sy = k * (.62 + R() * .75); M.compose(V(Math.cos(a) * rr, -sy * .55 + 1, Math.sin(a) * rr), Q.setFromEuler(new THREE.Euler(0, R() * 6, 0)), V(k * (1 + R() * .8), sy, k * (1 + R() * .5))); far.setMatrixAt(i, M); }
+  const pl = new THREE.PlaneGeometry(4000, 4000, 1, 1); pl.rotateX(-Math.PI / 2); pl.translate(0, -11, 0);
+  for (const o of [near, far, new THREE.Mesh(pl, make(0, 0))]) { o.frustumCulled = false; g.add(o); } return g;
 }
 
 // ---------- the giant clock ----------
 export function giantClock(p, { hour = 10, min = 9, broken = 1 } = {}) {
-  const g = new THREE.Group(), parts = [], lit = [], a = C(p.clock ?? 0x9a7a6a), dark = a.clone().multiplyScalar(.62), R = 100, rnd = rng(9);
+  const g = new THREE.Group(), parts = [], lit = [], a = C(0xffffff), dark = a.clone().multiplyScalar(.62), R = 100, rnd = rng(9);
   const ring = (r0, r1, d, from, to, col, seg = 6) => { const s = new THREE.Shape(); s.absarc(0, 0, r1, from, to, false); s.absarc(0, 0, r0, to, from, true); const q = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 1, bevelThickness: 1, bevelSegments: 1, curveSegments: seg }); q.translate(0, 0, -d / 2); return paint(q, col); };
   for (let i = 0; i < 24; i++) { if (broken && (i === 3 || i === 4 || i === 5)) continue; const t = i / 24 * 6.2832; parts.push(ring(90, 104, 12 + (i % 2) * 3, t + .008, t + .2538, i % 2 ? a : dark, 3)); }
   for (let i = 0; i < 12; i++) { if (broken && i === 2) continue; const t = i / 12 * 6.2832; parts.push(ring(58, 63, 6, t, t + .5236, dark, 4)); }
@@ -157,20 +160,20 @@ export function giantClock(p, { hour = 10, min = 9, broken = 1 } = {}) {
   parts.push(at(gearGeo(44, 26, 7, 6, a), -8, -6, -6), at(gearGeo(25, 16, 6, 5, dark), 40, -30, -9), at(gearGeo(19, 13, 6, 5, a), -47, 31, -9), at(gearGeo(14, 10, 5, 4, dark), 24, 42, -9));
   for (let i = 0; i < 6; i++) { const t = i / 6 * 6.2832 + .2; parts.push(at(box(3, 40, 4, dark), Math.cos(t) * 78, Math.sin(t) * 78, -5, 0, 0, t - Math.PI / 2)); }
   if (broken) for (let i = 0; i < 26; i++) { const t = .95 + rnd() * .75, r = 96 + rnd() * 62, s = 2 + rnd() * 7; parts.push(at(box(s * 1.6, s, s, rnd() > .5 ? a : dark, s * .4, i), Math.cos(t) * r, Math.sin(t) * r + 4, (rnd() - .5) * 30, rnd() * 3, rnd() * 3, rnd() * 3)); }
-  g.add(new THREE.Mesh(merge(parts), mat({ fogMul: p.clockFog ?? .55, rim: 1.1, metalness: .1 })), new THREE.Mesh(merge(lit), new THREE.MeshBasicMaterial({ color: C(p.clockLit ?? 0xffe0a0).multiplyScalar(p.clockLitK ?? 1.5) })));
-  const hand = (len, w, z) => new THREE.Mesh(shapeGeo([[-w, -len * .16], [w, -len * .16], [w * .7, len * .6], [w * 2.1, len * .68], [0, len], [-w * 2.1, len * .68], [-w * .7, len * .6]], 3, 0xffffff, [], .4), new THREE.MeshBasicMaterial({ color: C(p.clockHand ?? p.clockLit ?? 0xffe0a0).multiplyScalar(p.clockLitK ?? 1.5) }));
+  g.add(new THREE.Mesh(merge(parts), g.userData.body = mat({ fogMul: p.fogRef ?? .55, rim: 1.1, metalness: .1 })), new THREE.Mesh(merge(lit), g.userData.lit = new THREE.MeshBasicMaterial()));
+  const hand = (len, w, z) => new THREE.Mesh(shapeGeo([[-w, -len * .16], [w, -len * .16], [w * .7, len * .6], [w * 2.1, len * .68], [0, len], [-w * 2.1, len * .68], [-w * .7, len * .6]], 3, 0xffffff, [], .4), g.userData.lit);
   const h = hand(52, 2.6, 0), mm = hand(80, 1.9, 0); h.position.z = 10; mm.position.z = 14; mm.rotation.z = -min / 60 * 6.2832; h.rotation.z = -(hour + min / 60) / 12 * 6.2832; g.add(h, mm);
-  const hub = new THREE.Mesh(at(cyl(7, 7, 20, 10, a), 0, 0, 6, Math.PI / 2), mat({ fogMul: .5 })); g.add(hub); g.userData = { h, mm }; return g;
+  const hub = new THREE.Mesh(at(cyl(7, 7, 20, 10, a), 0, 0, 6, Math.PI / 2), g.userData.body); g.add(hub); Object.assign(g.userData, { h, mm }); return g;
 }
 
 // ---------- island ----------
 export function island(o) {
-  const { R = 20, depth = 26, seed = 1, grass = [0x6fae8f, 0x8fc49a], rock = [0x8a6a86, 0x5e4a70, 0xb48c98], hill = 1.6, segs = 84, rings = 26, flat = .35, path = null, ex = 1, ez = 1 } = o;
+  const { R = 20, depth = 26, seed = 1, grass = [0x6fae8f, 0x8fc49a], rock = [0x8a6a86, 0x5e4a70, 0xb48c98], hill = 1.6, segs = 60, rings = 16, flat = .35, path = null, ex = 1, ez = 1 } = o;
   const rnd = rng(seed), ns = new SimplexNoise({ random: rnd }), edge = (a) => R * (1 + .17 * ns.noise(Math.cos(a) * 1.3, Math.sin(a) * 1.3) + .07 * ns.noise(Math.cos(a) * 4 + 9, Math.sin(a) * 4));
   const H = (x, z) => { x /= ex; z /= ez; const r = Math.hypot(x, z), e = edge(Math.atan2(z, x)), t = clamp(r / e); let h = hill * (ns.noise(x * .07 + 5, z * .07) * .75 + ns.noise(x * .18, z * .18) * .25); h = lerp(h * smooth(0, flat, t), -.8, smooth(.86, 1, t)); return h; };
   const pos = [], idx = [], P = (x, y, z) => pos.push(x * ex, y, z * ez);
   for (let i = 0; i <= rings; i++) for (let j = 0; j < segs; j++) { const a = j / segs * 6.2832 + (i % 2) * .037, e = edge(a), t = i / rings, r = e * t, x0 = Math.cos(a) * r + (i && i < rings ? (rnd() - .5) * R * .025 : 0), z0 = Math.sin(a) * r + (i && i < rings ? (rnd() - .5) * R * .025 : 0); P(x0, H(x0 * ex, z0 * ez), z0); }
-  const lr = 15; for (let i = 1; i <= lr; i++) for (let j = 0; j < segs; j++) { const a = j / segs * 6.2832 + (i % 2) * .037, t = i / lr, e = edge(a) * Math.pow(1 - t, .72) * (1 + (i === 1 ? .05 : 0) + .16 * ns.noise(Math.cos(a) * 3, t * 3 + Math.sin(a) * 3)); const col = Math.max(0, ns.noise(Math.cos(a) * 2.4 + 3, Math.sin(a) * 2.4)) * .55 + .55; P(Math.cos(a) * e, -.8 - depth * Math.pow(t, 1.12) * lerp(1, col, t) + (rnd() - .5) * depth * .025, Math.sin(a) * e); }
+  const lr = 9; for (let i = 1; i <= lr; i++) for (let j = 0; j < segs; j++) { const a = j / segs * 6.2832 + (i % 2) * .037, t = i / lr, e = edge(a) * Math.pow(1 - t, .72) * (1 + (i === 1 ? .05 : 0) + .16 * ns.noise(Math.cos(a) * 3, t * 3 + Math.sin(a) * 3)); const col = Math.max(0, ns.noise(Math.cos(a) * 2.4 + 3, Math.sin(a) * 2.4)) * .55 + .55; P(Math.cos(a) * e, -.8 - depth * Math.pow(t, 1.12) * lerp(1, col, t) + (rnd() - .5) * depth * .025, Math.sin(a) * e); }
   const W = segs, T = rings + 1 + lr; for (let i = 0; i < T - 1; i++) for (let j = 0; j < W; j++) { const a = i * W + j, b = i * W + (j + 1) % W, c = a + W, d = b + W; if (i % 2) idx.push(a, b, c, b, d, c); else idx.push(a, d, c, a, b, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
   const ga = C(grass[0]), gb = C(grass[1]), gd = ga.clone().multiplyScalar(.72), r0 = C(rock[0]), r1 = C(rock[1]), r2 = C(rock[2]), pc = C(o.pathCol ?? 0xe0c49a);
@@ -184,7 +187,7 @@ export function island(o) {
 // ---------- vegetation / props ----------
 export function grassField(isl, n, cols, { seed = 3, h = .38, avoid = null, flowers = [0xffffff], fl = .05 } = {}) {
   const { H, edge } = isl.userData, r = rng(seed), blades = [];
-  for (let i = 0; i < 5; i++) { const g = new THREE.ConeGeometry(.045, 1, 3, 1); g.translate(0, .5, 0); at(g, Math.cos(i * 1.7) * .07, 0, Math.sin(i * 1.7) * .07, (i - 1.5) * .16, i, (i % 2 - .5) * .45, 1); blades.push(paint(g, (x, y) => new THREE.Color(1, 1, 1).multiplyScalar(lerp(.7, 1.2, y)))); }
+  for (let i = 0; i < 5; i++) { const g = new THREE.ConeGeometry(.045, 1, 3, 1, true); g.translate(0, .5, 0); at(g, Math.cos(i * 1.7) * .07, 0, Math.sin(i * 1.7) * .07, (i - 1.5) * .16, i, (i % 2 - .5) * .45, 1); blades.push(paint(g, (x, y) => new THREE.Color(1, 1, 1).multiplyScalar(lerp(.7, 1.2, y)))); }
   const g = merge(blades); { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, n.getX(i) * .25, 1, n.getZ(i) * .25); } const im = new THREE.InstancedMesh(g, mat({ sway: .22, rim: 0, flatShading: false }), n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), c = new THREE.Color(); im.receiveShadow = true;
   const fg = paint(at(new THREE.OctahedronGeometry(.075), 0, .46, 0), 0xffffff), fm = new THREE.InstancedMesh(fg, mat({ sway: .22, emissive: 0x222222 }), Math.ceil(n * fl)); let k = 0, f = 0;
   for (let t = 0; t < n * 6 && k < n; t++) { const a = r() * 6.2832, q = Math.sqrt(r()) * .95, e = edge(a) * q, x = Math.cos(a) * e, z = Math.sin(a) * e; if (avoid && avoid(x, z)) continue; const patch = isl.userData.ns.noise(x * .16, z * .16); if (patch < -.35 + r() * .5) continue; const s = h * (.7 + r() * .9) * (1 + patch * .5);
@@ -192,11 +195,11 @@ export function grassField(isl, n, cols, { seed = 3, h = .38, avoid = null, flow
     if (f < fm.count && r() < fl * 1.6 && patch > .05) { M.compose(V(x + .1, H(x, z), z), Q, V(1, 1, 1)); fm.setMatrixAt(f, M); fm.setColorAt(f++, c.set(flowers[Math.floor(r() * flowers.length)])); } }
   im.count = k; fm.count = f; const G = new THREE.Group(); G.add(im, fm); return G;
 }
-export function tree(seed, leaf, { h = 5, trunk = 0x6a4a4a, w = 1 } = {}) {
+export function tree(seed, leaf, { h = 5, trunk = 0x6a4a4a, w = 1, lod = 1 } = {}) {
   const r = rng(seed), parts = [], L = []; let x = 0, z = 0, y = 0, rad = .3 * h / 5; const lean = (r() - .5) * .5, la = r() * 6;
   for (let i = 0; i < 4; i++) { const l = h * .17, nx = x + Math.cos(la) * lean * l * (1 + i * .4), nz = z + Math.sin(la) * lean * l * (1 + i * .4), g = new THREE.CylinderGeometry(rad * .78, rad, l * 1.12, 6); jit(g, .05, i + seed); const d = V(nx - x, l, nz - z); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())); g.translate((x + nx) / 2, y + l / 2, (z + nz) / 2); parts.push(paint(g, mixc(trunk, 0x2a1a2a, .25 * r()))); x = nx; z = nz; y += l; rad *= .78; }
   const top = C(leaf[0]), bot = C(leaf[1]), blobs = [[0, .1, 0, 1.25], [1, -.25, .25, .9], [-.85, -.15, .55, .95], [.1, -.3, -1, .85], [.25, .75, .1, .85], [-.5, .4, -.5, .7]];
-  for (const [bx, by, bz, bs] of blobs) { const s = bs * h * .23 * w * (.9 + r() * .25), g = jit(new THREE.IcosahedronGeometry(1, 2), .3, seed + bx * 7); at(g, x + bx * h * .22 * w, y + by * h * .22 + s * .4, z + bz * h * .22 * w, r() * 3, r() * 3, 0, [s, s * .8, s]); L.push(paint(g, (a, b) => bot.clone().lerp(top, clamp((b - y + h * .14) / (h * .42) + (r() - .5) * .16)))); }
+  for (const [bx, by, bz, bs] of blobs) { const s = bs * h * .23 * w * (.9 + r() * .25), g = jit(new THREE.IcosahedronGeometry(1, lod), .3, seed + bx * 7); at(g, x + bx * h * .22 * w, y + by * h * .22 + s * .4, z + bz * h * .22 * w, r() * 3, r() * 3, 0, [s, s * .8, s]); L.push(paint(g, (a, b) => bot.clone().lerp(top, clamp((b - y + h * .14) / (h * .42) + (r() - .5) * .16)))); }
   return merge([...parts, ...L]);
 }
 export const rockGeo = (seed, s, cols) => { const r = rng(seed); return paint(at(jit(new THREE.IcosahedronGeometry(1, 1), .55, seed), 0, 0, 0, r() * 3, r() * 3, 0, [s * (1 + r() * .5), s * (.6 + r() * .5), s]), (x, y) => mixc(cols[1], cols[0], .5 + y / s * .5 + (r() - .5) * .25)); };
