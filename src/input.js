@@ -1,6 +1,6 @@
 // Keyboard + mouse + gamepad, merged into one action state. Also glyphs and rumble.
-const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyE: 'loop', KeyQ: 'blast', KeyF: 'blast', KeyJ: 'hit', KeyK: 'magic', Escape: 'pause', Enter: 'ok' };
-const PAD = { 0: 'jump', 1: 'hit', 2: 'dash', 3: 'loop', 4: 'blast', 5: 'blast', 6: 'magic', 9: 'pause' };
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyE: 'loop', KeyQ: 'blast', KeyF: 'blast', KeyR: 'ult', KeyJ: 'hit', KeyK: 'magic', Escape: 'pause', Enter: 'ok' };
+const PAD = { 0: 'jump', 1: 'hit', 2: 'dash', 3: 'loop', 4: 'ult', 5: 'blast', 6: 'magic', 9: 'pause' };
 export class Input {
   constructor(el) {
     this.k = {}; this.p = {}; this.now = {}; this.was = {}; this.mv = { x: 0, y: 0 }; this.lk = { x: 0, y: 0 }; this.m = { x: 0, y: 0 }; this.pad = false; this.bot = null; this.el = el; this.rumbleOn = true; this.on = {};
@@ -33,5 +33,5 @@ export class Input {
   rumble(ms, strong, weak = strong) { const v = this.gp?.vibrationActuator; if (!v || !this.rumbleOn || !this.pad) return; try { v.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) })?.catch?.(() => {}); } catch { /* unsupported */ } }
 }
 const ps = (d) => `<svg class="g" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.6"/>${d}</svg>`, key = (t) => `<kbd>${t}</kbd>`;
-const G = { jump: ps('<path d="M13 13l14 14M27 13L13 27"/>'), dash: ps('<rect x="13" y="13" width="14" height="14"/>'), hit: ps('<circle cx="20" cy="20" r="8"/>'), r2: ps('<text x="20" y="25.5">R2</text>'), loop: ps('<path d="M20 11.5l9 15.5H11z"/>'), blast: ps('<text x="20" y="25.5">R1</text>'), magic: ps('<text x="20" y="25.5">L2</text>'), move: ps('<text x="20" y="26">L</text>'), look: ps('<text x="20" y="26">R</text>'), pause: ps('<path d="M13 15h14M13 20h14M13 25h14"/>') };
-export const glyph = (a, pad, hu) => pad ? G[a] : ({ jump: key(hu ? 'Szóköz' : 'Space'), dash: key('Shift'), hit: key(hu ? 'Bal klikk' : 'Click'), loop: key('E'), blast: key('Q'), magic: key(hu ? 'Jobb klikk' : 'Right click'), move: key('W A S D'), look: key(hu ? 'Egér' : 'Mouse'), pause: key('Esc') })[a];
+const G = { jump: ps('<path d="M13 13l14 14M27 13L13 27"/>'), dash: ps('<rect x="13" y="13" width="14" height="14"/>'), hit: ps('<circle cx="20" cy="20" r="8"/>'), r2: ps('<text x="20" y="25.5">R2</text>'), loop: ps('<path d="M20 11.5l9 15.5H11z"/>'), blast: ps('<text x="20" y="25.5">R1</text>'), ult: ps('<text x="20" y="25.5">L1</text>'), magic: ps('<text x="20" y="25.5">L2</text>'), move: ps('<text x="20" y="26">L</text>'), look: ps('<text x="20" y="26">R</text>'), pause: ps('<path d="M13 15h14M13 20h14M13 25h14"/>') };
+export const glyph = (a, pad, hu) => pad ? G[a] : ({ jump: key(hu ? 'Szóköz' : 'Space'), dash: key('Shift'), hit: key(hu ? 'Bal klikk' : 'Click'), loop: key('E'), blast: key('Q'), ult: key('R'), magic: key(hu ? 'Jobb klikk' : 'Right click'), move: key('W A S D'), look: key(hu ? 'Egér' : 'Mouse'), pause: key('Esc') })[a];

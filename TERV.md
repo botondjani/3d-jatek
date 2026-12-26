@@ -31,7 +31,8 @@ Szabályok, amelyek ebből következnek:
 | Ütés | ○ vagy R2 | bal egérgomb |
 | Villanás | □ | Shift |
 | Horgony, visszaugrás | △ | E |
-| A legújabb klón felrobbantása | R1 vagy L1 | Q vagy F |
+| A legújabb klón felrobbantása | R1 | Q vagy F |
+| Időtágulás | L1 | R |
 | Varázslat: koppintva időnyíl, nyomva tartva nagy varázslat | L2 | jobb egérgomb |
 | Szünet, jelenet átugrása | Options, ✕ nyomva tartva | Esc, Szóköz nyomva tartva |
 
@@ -45,10 +46,10 @@ Mindegyiken három út vezet ugyanoda: ügyességi, harcos és klónos. Az 1–5
 | Sziget | Napszak | Miről szól | Emlék a végén | Amit visszakapsz |
 |---|---|---|---|---|
 | 1. Ébredés | hajnal | Mozgás, ugrás, első klón: kapcsoló, klónról ugrás | **Parancs:** előre jelzett csapásokat vezényel, a klón időzítve megtöri | Villanás |
-| 2. Fogaskerekek | dél | Mozgó platformok, súlyok, lökhető tárgyak | **Büszkeség:** elölről sebezhetetlen, el kell terelni | Falfutás |
-| 3. Aréna | késő délután | Rozsdaőrök hullámai, közös csapás, falfutó gyűrű | **Harag:** egyre gyorsul, a dühét kell ellene fordítani | Siklás |
-| 4. Viharsziget | lila vihar | Felszálló szél, omló hidak, Időfalók | **Félelem:** a klónjaidra vadászik, a sötétből támad | Robbanásugrás |
-| 5. Tükörtorony | alkony | Minden képesség együtt, Visszhangok, a felismerés | **Bűntudat:** minden ütésedet visszaadja, a türelem győzi le | Időtörés |
+| 2. Fogaskerekek | dél | Mozgó platformok, súlyok, lökhető tárgyak, Ketyegők | **Büszkeség:** elölről sebezhetetlen, el kell terelni | Falfutás |
+| 3. Aréna | késő délután | Rozsdaőrök hullámai, Harangőr, zárkapu, harangdallam | **Harag:** egyre gyorsul, a dühét kell ellene fordítani | Siklás |
+| 4. Viharsziget | lila vihar | Felszálló szél, omló hidak, Időfalók, Káprázat, fénysugár és tükrök | **Félelem:** a klónjaidra vadászik, a sötétből támad | Robbanásugrás |
+| 5. Tükörtorony | alkony | Minden képesség együtt, Visszhangok, Ikrek, óramutató, a felismerés | **Bűntudat:** minden ütésedet visszaadja, a türelem győzi le | Időtörés |
 | 6. Óraszív | csillagos éj | A végső csata | **Te magad:** a fiatal (gyors), a dühös (erős) és a megtört (hurkoló) éned | – |
 
 **Szabad fizika:** kapcsolót, hidat, súlyt klón, ellenfél és tárgy is működtet.
@@ -70,6 +71,33 @@ Mindegyiken három út vezet ugyanoda: ügyességi, harcos és klónos. Az 1–5
 - A tippek addig térnek vissza, amíg a fogás egyszer nem sikerül.
 - Vér nincs: az ellenfelek szikrákra és fogaskerekekre hullanak.
 
+### Ellenfelek
+
+| Ellenfél | Mitől más | Mi segít |
+|---|---|---|
+| Rozsdaőr, Lövész | pajzs, roham; távolról lő | oldalról, lecsapással |
+| Ketyegő (2. sziget) | odafut és felrobban, a társait is sebzi | egy ütéssel a többiek közé lökni, klónnal elcsalni |
+| Harangőr (3. sziget) | láncon védi a többieket, maga nem támad | először őt; a közös csapás átüti a védelmet |
+| Időfaló (4. sziget) | a klónjaidat eszi | felrobbantani előle a klónt |
+| Káprázat (4. sziget) | csak egy ütemre ölt testet | kivárni, megfagyasztani, vagy időtágulás |
+| Visszhang (5. sziget) | a te mozdulataidat ismétli | becsapni |
+| Ikrek (5. sziget) | aki egyedül esik el, 4 mp múlva felkel | egyszerre legyőzni őket |
+
+### Időtágulás
+
+5 másodpercig minden majdnem megáll: ellenfelek, lövedékek, platformok és a saját klónjaid is. **Csak te maradsz gyors.** A 3. szigeten kapod meg.
+Külön, kerek mérője van balra lent. Ütésből, közös csapásból, tökéletes kitérésből és nagyon lassan magától telik; a homokóra teljesen feltölti. Nem tekeredik vissza. Mivel a klónok is lassúak, ilyenkor a legkönnyebb velük egyszerre ütni.
+
+### Nehézség
+
+Új játéknál választod, a Beállításokban bármikor átállítható.
+
+| | Életerő | Sebzésed | Ellenfelek tempója | Közös csapás ideje |
+|---|---|---|---|---|
+| Könnyű | 8 | ×1,35 | ×0,85 | 0,40 mp |
+| Közepes | 5 | ×1 | ×1 | 0,28 mp |
+| Nehéz | 4 | ×0,85 | ×1,12 | 0,24 mp |
+
 ### Időmágia
 
 Három rekesznyi varázserő, balra lent látszik. Lassan magától is telik, de főleg ütésből, közös csapásból és tökéletes kitérésből. Nem tekeredik vissza.
@@ -90,6 +118,13 @@ Három rekesznyi varázserő, balra lent látszik. Lassan magától is telik, de
   - négyen egyszerre: **időtörés** (6. szigettől), hatszor szenvedi el, és körülötte mindenki megfagy;
   - ugyanaz a varázslat egyszerre: erősebb.
 
+### Feladványok, amelyekhez nem elég több klón
+
+- **Zárkapu** (3. sziget): a harang csak egy pillanatra nyitja, és messze van. Időtágulással vagy klónnal megoldható.
+- **Harangdallam** (3. sziget): meghallgatod, aztán sorrendben visszajátszod.
+- **Fénysugár** (4. sziget): a tükröket ütéssel forgatod, amíg a fény a kristályhoz ér.
+- **Óramutató** (5. sziget): akkor kongatod meg, amikor a mutató a kék fényhez ér. Háromszor egymás után.
+
 ## 5. Történet és átvezető jelenetek
 
 A jelenetekben csak kép és zene van, fekete mozisávokkal, átugorhatóan. Szöveg csak játék közben jelenik meg: a kövek és szilánkok személyes hangú mondatai a kép alján.
@@ -103,6 +138,8 @@ A jelenetekben csak kép és zene van, fekete mozisávokkal, átugorhatóan. Sz�
 
 ## 6. Újrajátszás
 
+- **Szigetválasztó:** bármelyik elért szigetre visszamehetsz, a megtanult képességeiddel. Látszik, hol hány szilánk van meg.
+- **Gyakorlóhely:** bábuk, falfutás, magas perem, gyorsan töltődő varázserő. Sorban végigvezet a fogásokon, és a szünet menüből bármelyik ismert ellenfelet odahívhatod. A mentésedhez nem nyúl.
 - **Kopott szürke** alapköpeny, dísz nélkül.
 - **Elefántcsont:** egy emlék legyőzése sebzés nélkül.
 - **Smaragd-kék:** mind a 15 szilánk.
@@ -131,7 +168,7 @@ Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, leb
 **Akkor van kész, ha**
 - egy automata játékos az elejétől a végéig végig tudja vinni, mindhárom fegyverrel és mindhárom befejezéssel;
 - mindhárom út mind a hat szigeten bejárható, és sehol nem lehet beragadni;
-- minden varázslat, új ütés és hurokszabály külön ellenőrizve működik (`tools/moves.cjs`, `tools/loops.cjs`), és a véletlenszerű gombnyomkodás sem töri el (`tools/fuzz.cjs`);
+- minden varázslat, új ütés és hurokszabály külön ellenőrizve működik (`tools/moves.cjs`, `tools/loops.cjs`, `tools/kinds.cjs`), és a véletlenszerű gombnyomkodás sem töri el (`tools/fuzz.cjs`);
 - mind a négy klóntrükk és minden képesség külön ellenőrizve működik;
 - szimulált PS-kontrollerrel is minden elérhető;
 - mindkét nyelven minden szöveg elfér, és nincs hibaüzenet;

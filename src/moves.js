@@ -1,7 +1,7 @@
 // Magic, special blows and what happens when you act in step with your past. Spells and blows are recorded, so a loop repeats them too.
 import * as A from './art.js';
 import { REACH, CLONE } from './hero.js';
-import { WP } from './game.js';
+import { WP, ULT } from './game.js';
 const { V, clamp, lerp, smooth } = A; const PI = Math.PI, TAU = PI * 2, wrap = (a) => { a = (a + PI) % TAU; return (a < 0 ? a + TAU : a) - PI; };
 const SAND = 0xffd890, ICE = 0x9fdcff, VOID = 0xb890ff; export const MANA = 3;
 let hoop; const hoopM = {}; export const cue = (ci) => { hoop ??= new A.THREE.RingGeometry(.93, 1, 40).rotateX(-PI / 2); const M = hoopM[ci] ??= A.glow(CLONE[ci], 2.4), m = new A.THREE.Mesh(hoop, M); m.position.y = .1; m.visible = false; return m; }; // closes in on a loop as its next blow comes
@@ -11,6 +11,16 @@ export const MOVES = {
   note(e) { if (this.rec) this.rec.E.push({ t: this.rec.t, ...e }); },
   mana(v) { this.p.mp = clamp(this.p.mp + v, 0, MANA); },
   spend(n) { const p = this.p; if (p.mp < n - .001) { this.audio.sfx('cancel'); this.ui?.noMana?.(); return false; } p.mp -= n; return true; },
+  // ---------- the still world: everything slows down, your past selves too. Only you do not ----------
+  charge(v) { const p = this.p; if (!this.abil.still || this.ulT > 0 || p.ul >= 1) return; p.ul = Math.min(1, p.ul + v); if (p.ul >= 1) { this.audio.sfx('check'); this.fx.ring(p.x, p.y + .12, p.z, SAND, { r: 3, d: .6, w: .05 }); } },
+  ult() {
+    const p = this.p; if (!this.abil.still) return; if (this.ulT > 0) { this.ulT = 0; return; } if (p.ul < 1) { this.audio.sfx('cancel'); this.ui?.noUlt?.(); return; }
+    this.ulT = ULT; this.imT = 0; this.audio.sfx('still'); this.input.rumble(320, .5, .9); this.cam.kick = 10; this.eng.wave(p.x, p.y + 1, p.z, 0xffe2b0, .8); for (const [r, d] of [[5, .5], [11, .9]]) this.fx.ring(p.x, p.y + .12, p.z, SAND, { r, d, w: .05, k: 1.6 }); this.fx.burst(p.x, p.y + 1, p.z, 40, SAND, { v: 9, g: 0, l: 1.4, s: .06 }); this.ev?.('ult');
+  },
+  stepUlt(dt, F) { // returns how fast the rest of the world runs
+    const p = this.p, on = this.ulT > 0; if (on) { this.ulT = Math.max(0, this.ulT - dt); p.ul = this.ulT / ULT; if (this.ulT <= .12 && !this._ue) { this._ue = 1; this.audio.sfx('shift', .7); } if ((this.imT -= dt) <= 0 && Math.hypot(p.vx, p.vz) > 2) { this.imT = .1; this.image(SAND); } } else { this._ue = 0; this.charge(dt * .008); }
+    if (!on && this.uk === 1) return 1; this.uk += ((on ? .13 : 1) - this.uk) * Math.min(1, dt * 11); if (!on && this.uk > .985) this.uk = 1; F.sat = Math.min(this.dream > 0 ? F.sat : 1, 1 - .62 * (1 - this.uk) / .87); F.ca = Math.max(F.ca, .005 * (1 - this.uk)); this.lost += dt * (1 - this.uk); this.audio.still = this.uk < .6 ? 1 : 0; return this.uk;
+  },
   // nearest foe roughly ahead of someone
   aim(s, range = 17, wide = 1.9) { let b = null, bs = 1e9; for (const e of this.foes) { if (e.dead || e.gone || e.off || Math.abs(e.y - s.y) > 7) continue; const dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz), a = Math.abs(wrap(Math.atan2(dx, dz) - s.yaw)); if (d > range || (a > wide && d > 3)) continue; const q = d + a * 4 + (e.awake ? 0 : 6); if (q < bs) { bs = q; b = e; } } return b; },
   // everyone in a circle around someone
@@ -55,7 +65,7 @@ export const MOVES = {
   landSlam() { const p = this.p; p.slam = null; p.landT = .2; p.vx = p.vz = 0; this.slam(p, this.weapon); this.note({ k: 'slam', w: this.weapon }); this.cam.shake = Math.max(this.cam.shake, .55); this.cam.kick = 6; this.input.rumble(170, .8); this.hitstop(.05); this.ev?.('slam'); },
   slam(s, w) { const c = col(s, this.rig.col), k = s.isClone ? .6 : 1; let ctr = 0; if (!s.isClone && s.ctrT > 0) { s.ctrT = 0; ctr = 1; } this.audio.sfx('slam'); this.fx.dust(s.x, s.y, s.z, 20 * k, 0xe8dcc8, 8); for (const [r, d] of [[3.6, .34], [2, .22]]) this.fx.ring(s.x, s.y + .12, s.z, c, { r, d, w: .14, k: 2 * k }); this.fx.streaks(s.x, s.y + .2, s.z, 0, 1, 14 * k, c, { v: 13, wide: PI, s: .045 }); this.area(s, 2.9, WP[w].d.at(-1) * 1.1 * (ctr ? 1.8 : 1), { fin: true, slam: 1, ctr, w }); },
   dodge() { // a blow passed through you: the world stumbles, you do not
-    const p = this.p; p.pdCd = 1.2; p.ctrT = 1.9; this.dream = 1.05; this.mana(1); this.audio.sfx('dodge'); this.input.rumble(120, .2, .7); this.cam.kick = 7; this.image(0xffffff); this.fx.ring(p.x, p.y + 1, p.z, 0xcfefff, { r: 5, d: .6, w: .04, k: 1.4 }); this.fx.star(p.x, p.y + 1.1, p.z, 0xcfefff, 3.4, .16); this.ev?.('dodge');
+    const p = this.p; p.pdCd = 1.2; p.ctrT = 1.9; this.dream = 1.05; this.mana(1); this.charge(.08); this.audio.sfx('dodge'); this.input.rumble(120, .2, .7); this.cam.kick = 7; this.image(0xffffff); this.fx.ring(p.x, p.y + 1, p.z, 0xcfefff, { r: 5, d: .6, w: .04, k: 1.4 }); this.fx.star(p.x, p.y + 1.1, p.z, 0xcfefff, 3.4, .16); this.ev?.('dodge');
   },
   // ---------- in step with your past ----------
   // A loop only ever repeats what you did. Do something at the same moment as one, and the two add up: the more of you, the more time bends
