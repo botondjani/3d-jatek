@@ -13,20 +13,24 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const U = {
   uSun: { value: V(0, 1, 0) }, uFog: { value: C(0xffffff) }, uFogSun: { value: C(0xffffff) },
   uDen: { value: 0.004 }, uRim: { value: C(0xffffff) }, uSeaY: { value: -30 }, uTime: { value: 0 }, uWind: { value: 1 },
-  uHi: { value: C(0xffffff) }, uLo: { value: C(0x8888aa) }, uCam: { value: V(0, 0, 0) }, uPl: { value: V(0, -999, 0) },
+  uHi: { value: C(0xffffff) }, uLo: { value: C(0x8888aa) }, uCam: { value: V(0, 0, 0) }, uPl: { value: V(0, -999, 0) }, uDim: { value: 0 }, uDimC: { value: V(0, 0, 0) },
 };
-const FOG_FN = `
+// the still world: colour goes out of everything within uDim of uDimC, near things turn to silver, far ones and the sky to ink. What glows keeps its light
+const STILL = `uniform float uDim; uniform vec3 uDimC;
+vec3 still(vec3 c,float d,float far){ if(uDim<=0.) return c; float w=max(1.,uDim*.12), k=smoothstep(uDim,uDim-w,d), g=dot(c,vec3(.3,.59,.11)), m=max(c.r,max(c.g,c.b));
+ g=mix(pow(g,.7)*1.08,pow(g,1.6)*.34,far); k*=1.-.85*smoothstep(1.5,2.6,m)*(1.-far); float e=(d-uDim)/w; return mix(c,vec3(.93,.97,1.06)*g,k)+vec3(1.,.8,.48)*exp(-e*e*22.)*.9*smoothstep(400.,60.,uDim); } `;
+const FOG_FN = `${STILL}
 uniform vec3 uSun,uFog,uFogSun,uRim; uniform float uDen,uSeaY,uFogMul; varying vec3 vWP;
 vec3 atmos(vec3 c){ vec3 d=vWP-cameraPosition; float L=length(d); d/=L;
  float f=1.-exp(-L*uDen*uFogMul); f=max(f,smoothstep(uSeaY+26.,uSeaY-4.,vWP.y)*.9*min(1.,uFogMul));
  float s=pow(max(dot(d,uSun),0.),5.); return mix(c,mix(uFog,uFogSun,s),f);} `;
 export function mat(o = {}) {
-  const { rim = 0.35, fogMul = 1, sway = 0, hem = null, cut = false, ...rest } = o; const fm = typeof fogMul === 'object' ? fogMul : { value: fogMul }; if (rest.vertexColors === undefined && rest.map) rest.vertexColors = false;
+  const { rim = 0.35, fogMul = 1, sway = 0, hem = null, cut = false, own = 0, ...rest } = o; const fm = typeof fogMul === 'object' ? fogMul : { value: fogMul }; if (rest.vertexColors === undefined && rest.map) rest.vertexColors = false;
   const { roughness: ro = .88, metalness: me = 0, ...plain } = rest, dull = !me && ro >= .85; // stone, cloth, grass: the same light as the standard model, without its tables and the terms that are nothing here
   const m = dull ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, ...plain }) : new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, ...rest, roughness: ro, metalness: me });
   m.onBeforeCompile = (s) => {
     if (dull) s.fragmentShader = s.fragmentShader.replace('#include <lights_lambert_pars_fragment>', THREE.ShaderChunk.lights_lambert_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', `if (dotNL > 0.) { vec3 h = normalize( directLight.direction + geometryViewDir ); float nv = saturate( dot( geometryNormal, geometryViewDir ) ), nh = dot( geometryNormal, h ), f = .04 + .96 * exp2( ( -5.55473 * dot( geometryViewDir, h ) - 6.98316 ) * dot( geometryViewDir, h ) ), d = 1. - .4003 * nh * nh; reflectedLight.directDiffuse += irradiance * RECIPROCAL_PI * ( material.diffuseColor * ( 1. - f ) + f * .5997 / ( d * d ) * .5 / max( mix( 2. * dotNL * nv, dotNL + nv, .7744 ), 1e-4 ) ); }`).replace('irradiance * BRDF_Lambert( material.diffuseColor )', 'irradiance * BRDF_Lambert( material.diffuseColor ) * .955'));
-    Object.assign(s.uniforms, U, { uFogMul: fm, uRimK: { value: rim } }, hem ? { uHemC: hem.c, uHemK: hem.k } : {});
+    Object.assign(s.uniforms, U, { uFogMul: fm, uRimK: { value: rim }, uOwn: { value: own } }, hem ? { uHemC: hem.c, uHemK: hem.k } : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime,uWind;')
       .replace('#include <common>', hem ? '#include <common>\nattribute float aV; varying float vHem;' : '#include <common>')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -42,13 +46,13 @@ export function mat(o = {}) {
         q=instanceMatrix*q;
         #endif
         vWP=(modelMatrix*q).xyz; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRimK; uniform vec3 uPl;' + (hem ? 'uniform vec3 uHemC; uniform float uHemK; varying float vHem;' : '') + FOG_FN)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRimK,uOwn; uniform vec3 uPl;' + (hem ? 'uniform vec3 uHemC; uniform float uHemK; varying float vHem;' : '') + FOG_FN)
       .replace('#include <clipping_planes_fragment>', cut ? `#include <clipping_planes_fragment>
         { vec3 d=uPl-cameraPosition; float t=dot(vWP-cameraPosition,d)/dot(d,d); if(t>0.&&t<.86){ float e=distance(vWP,cameraPosition+d*t); if(smoothstep(.75,1.7,e)<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; } }` : '#include <clipping_planes_fragment>')
       .replace('#include <opaque_fragment>', `{ float r=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),3.); 
         vec3 sd=normalize((viewMatrix*vec4(uSun,0.)).xyz); r*=.35+.65*max(0.,dot(normalize(normal),sd)+.35); r*=1.-smoothstep(.35,.85,abs((vec4(normalize(normal),0.)*viewMatrix).y)); outgoingLight+=uRim*r*uRimK; ${hem ? 'float hb=smoothstep(.03,.012,abs(vHem-.885))+.8*smoothstep(.016,.006,abs(vHem-.79)); outgoingLight+=uHemC*uHemK*hb;' : ''} }
         #include <opaque_fragment>
-        gl_FragColor.rgb=atmos(gl_FragColor.rgb);`);
+        gl_FragColor.rgb=mix(still(atmos(gl_FragColor.rgb),distance(vWP,uDimC),smoothstep(18.,170.,distance(vWP,cameraPosition))),atmos(gl_FragColor.rgb),uOwn);`);
   };
   m.customProgramCacheKey = () => `a${dull ? 'd' : ''}${sway}${hem ? 'h' : ''}${cut ? 'c' : ''}`;
   return m;
@@ -112,7 +116,7 @@ export function sky(p) {
     side: THREE.BackSide, depthWrite: false,
     uniforms: { ...U, a: { value: C(p.top) }, b: { value: C(p.mid) }, c: { value: C(p.hor) }, sc: { value: C(p.sun).multiplyScalar(p.sunK ?? 1.6) }, st: { value: p.stars ?? 0 }, ck: { value: p.streak ?? .5 }, cc: { value: C(p.streakCol ?? p.hor) } },
     vertexShader: `varying vec3 d; void main(){ d=position; vec4 q=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=q.xyww; }`,
-    fragmentShader: `varying vec3 d; uniform vec3 a,b,c,sc,cc,uSun; uniform float st,ck,uTime;
+    fragmentShader: `${STILL} varying vec3 d; uniform vec3 a,b,c,sc,cc,uSun; uniform float st,ck,uTime;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       float fb(vec2 p){float s=0.,k=.5;for(int i=0;i<4;i++){s+=k*n(p);p=p*2.03+7.;k*=.5;}return s;}
@@ -122,7 +126,7 @@ export function sky(p) {
        col+=sc*(.16*pow(s,5.)+.35*pow(s,60.)); col=mix(col,sc*2.2,smoothstep(.9992,.99945,s));
        if(st>0.){ vec3 g=v*190.; vec3 i=floor(g); float r=h3(i); vec3 o=fract(g)-.5; float tw=.6+.4*sin(uTime*2.+r*90.); col+=st*tw*step(.988,r)*smoothstep(.34,.0,length(o))*vec3(1.,.93,.82)*1.9*smoothstep(.0,.25,y);
          float mw=pow(max(0.,1.-abs(dot(v,normalize(vec3(.55,.42,-.5))))*2.6),2.)*fb(v.xy*7.+v.z*5.); col+=st*mw*vec3(.42,.38,.85)*.75*smoothstep(-.02,.3,y);} 
-       gl_FragColor=vec4(col,1.); }`,
+       gl_FragColor=vec4(still(col,900.,1.),1.); }`,
   });
   const o = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), m); o.frustumCulled = false; o.renderOrder = 100; return o; // drawn last: only where nothing stands in front of it
 }
@@ -141,10 +145,10 @@ export function cloudSea(seed = 5) {
       q.xz+=uCam.xz;
       #endif
       q.y+=uSeaY; vWP=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
-    fragmentShader: `varying vec3 vWP; uniform vec3 uHi,uLo,uSun,uFog,uFogSun; uniform float uDen,uSeaY,uFogMul;
+    fragmentShader: `${STILL} varying vec3 vWP; uniform vec3 uHi,uLo,uSun,uFog,uFogSun; uniform float uDen,uSeaY,uFogMul;
       void main(){ vec3 n=normalize(cross(dFdx(vWP),dFdy(vWP))); float l=dot(n,uSun)*.5+.5; float t=smoothstep(.2,.95,l*.62+n.y*.38); t=mix(t,t*smoothstep(uSeaY-8.,uSeaY+9.,vWP.y),.65);
        vec3 c=mix(uLo,uHi,t); vec3 d=vWP-cameraPosition; float L=length(d); d/=L; float s=pow(max(dot(d,uSun),0.),5.); c+=uFogSun*pow(s,1.5)*t*.35;
-       float f=1.-exp(-L*uDen*uFogMul); f=max(f,smoothstep(800.,1700.,L)); gl_FragColor=vec4(mix(c,mix(uFog,uFogSun,s),f),1.); }`, }); g.userData.mats.push(m); return m; };
+       float f=1.-exp(-L*uDen*uFogMul); f=max(f,smoothstep(800.,1700.,L)); gl_FragColor=vec4(still(mix(c,mix(uFog,uFogSun,s),f),distance(vWP,uDimC),1.),1.); }`, }); g.userData.mats.push(m); return m; };
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = 520;
   const ball = (d, s) => jit(new THREE.IcosahedronGeometry(1, d), .1, s); g.userData.lod = [[ball(2, seed), ball(1, seed)], [ball(1, seed + 1), ball(0, seed + 1)]]; // two thirds of all triangles were clouds: weak machines get plainer ones
   const near = new THREE.InstancedMesh(g.userData.lod[0][0], make(P, 1.2), 330);
@@ -233,8 +237,8 @@ export function revFall(h, w, col, k = 1) {
   const g = new THREE.PlaneGeometry(w, h, 10, 40); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) / w * 2.4) * .5 + Math.pow(clamp(.5 - p.getY(i) / h), 2) * h * .16);
   return new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...U, c: { value: C(col) }, k: { value: k }, asp: { value: V(w, h, 0) } },
     vertexShader: `varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 u; uniform vec3 c,asp; uniform float k,uTime; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-     void main(){ float x=u.x*asp.x, y=u.y*asp.y-uTime*7.; float s=n(vec2(x*3.5,y*.22))*.6+n(vec2(x*9.,y*.45))*.4; s=smoothstep(.3,.8,s); float e=smoothstep(0.,.16,u.x)*smoothstep(1.,.84,u.x); float a=(.28+.72*s)*e*smoothstep(0.,.35,u.y)*smoothstep(1.,.985,u.y); gl_FragColor=vec4(c*(.75+.65*s)*k,a*.82);}` }));
+    fragmentShader: `${STILL} varying vec2 u; uniform vec3 c,asp; uniform float k,uTime; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+     void main(){ float x=u.x*asp.x, y=u.y*asp.y-uTime*7.; float s=n(vec2(x*3.5,y*.22))*.6+n(vec2(x*9.,y*.45))*.4; s=smoothstep(.3,.8,s); float e=smoothstep(0.,.16,u.x)*smoothstep(1.,.84,u.x); float a=(.28+.72*s)*e*smoothstep(0.,.35,u.y)*smoothstep(1.,.985,u.y); gl_FragColor=vec4(still(c*(.75+.65*s)*k,60.,.5),a*.82);}` }));
 }
 
 // ---------- characters ----------

@@ -129,7 +129,9 @@ Minden őrző teste a saját szabályát mutatja: az Ingaőr szeme csak akkor ny
 
 ### Időtágulás
 
-5 másodpercig minden majdnem megáll: ellenfelek, lövedékek, platformok és a saját klónjaid is. **Csak te maradsz gyors.** A 3. szigeten kapod meg.
+5 másodpercig minden ötödére lassul, de nem áll meg: ellenfelek, lövedékek, platformok és a saját klónjaid is. **Csak te maradsz gyors.** A 3. szigeten kapod meg.
+Ilyenkor átlépsz egy másik dimenzióba: tőled indulva a világ ezüstös fekete-fehérré válik, az ég elsötétül, és csak az marad színes, ami világít vagy veszélyes, meg te magad. A végén a szürkeség visszahúzódik beléd.
+**Ha közben hurkot veszel fel,** a rendes idővonalon a múltbeli éned villámgyorsan cikázik és csapkod, fénycsíkkal és utóképekkel, mert neked több időd volt, mint a világnak. Utána kivárja a megnyert időt, így a hurok hossza nem változik. A visszatekerés véget vet az időtágulásnak.
 Külön, kerek mérője van balra lent. Ütésből, közös csapásból, tökéletes kitérésből és nagyon lassan magától telik; a homokóra teljesen feltölti. Nem tekeredik vissza. Mivel a klónok is lassúak, ilyenkor a legkönnyebb velük egyszerre ütni.
 
 ### Nehézség

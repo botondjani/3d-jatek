@@ -2,24 +2,24 @@
 import * as A from './art.js';
 import { REACH, CLONE } from './hero.js';
 import { WP, ULT, POW } from './game.js';
-const { V, clamp, lerp, smooth } = A; const PI = Math.PI, TAU = PI * 2, wrap = (a) => { a = (a + PI) % TAU; return (a < 0 ? a + TAU : a) - PI; };
-const SAND = 0xffd890, ICE = 0x9fdcff, VOID = 0xb890ff; export const MANA = 3;
+const { V, U, clamp, lerp, smooth } = A; const PI = Math.PI, TAU = PI * 2, wrap = (a) => { a = (a + PI) % TAU; return (a < 0 ? a + TAU : a) - PI; };
+const SAND = 0xffd890, ICE = 0x9fdcff, VOID = 0xb890ff; export const MANA = 3; const SLOW = .2; // the still world: slow enough to dance round, not a photograph
 let hoop; const hoopM = {}; export const cue = (ci) => { hoop ??= new A.THREE.RingGeometry(.93, 1, 40).rotateX(-PI / 2); const M = hoopM[ci] ??= A.glow(CLONE[ci], 2.4), m = new A.THREE.Mesh(hoop, M); m.position.y = .1; m.visible = false; return m; }; // closes in on a loop as its next blow comes
 const col = (s, c) => s.isClone ? CLONE[s.ci] : c, sid = (s) => s.isClone ? s.id : 'p';
 
 export const MOVES = {
-  note(e) { if (this.rec) this.rec.E.push({ t: this.rec.t, ...e }); },
+  note(e) { if (this.rec) this.rec.E.push({ t: this.rec.t, q: this.rec.q, ...e }); },
   mana(v) { this.p.mp = clamp(this.p.mp + v, 0, MANA); },
   spend(n) { const p = this.p; if (p.mp < n - .001) { this.audio.sfx('cancel'); this.ui?.noMana?.(); return false; } p.mp -= n; return true; },
   // ---------- the still world: everything slows down, your past selves too. Only you do not ----------
   charge(v) { const p = this.p; if (!this.abil.still || this.ulT > 0 || p.ul >= 1) return; p.ul = Math.min(1, p.ul + v); if (p.ul >= 1) { this.audio.sfx('check'); this.fx.ring(p.x, p.y + .12, p.z, SAND, { r: 3, d: .6, w: .05 }); } },
   ult() {
     const p = this.p; if (!this.abil.still) return; if (this.ulT > 0) { this.ulT = 0; return; } if (p.ul < 1) { this.audio.sfx('cancel'); this.ui?.noUlt?.(); return; }
-    this.ulT = this.ulD = ULT + .5 * (this.save?.grains?.length ?? 0); this.imT = 0; this.audio.sfx('still'); this.input.rumble(320, .5, .9); this.cam.kick = 10; this.eng.wave(p.x, p.y + 1, p.z, 0xffe2b0, .8); for (const [r, d] of [[5, .5], [11, .9]]) this.fx.ring(p.x, p.y + .12, p.z, SAND, { r, d, w: .05, k: 1.6 }); this.fx.burst(p.x, p.y + 1, p.z, 40, SAND, { v: 9, g: 0, l: 1.4, s: .06 }); this.ev?.('ult');
+    this.ulT = this.ulD = ULT + .5 * (this.save?.grains?.length ?? 0); this.imT = 0; this.audio.sfx('still'); this.input.rumble(320, .5, .9); this.cam.kick = 10; this.fx.ring(p.x, p.y + .12, p.z, SAND, { r: 5, d: .5, w: .05, k: 1.6 }); this.fx.burst(p.x, p.y + 1, p.z, 40, SAND, { v: 9, g: 0, l: 1.4, s: .06 }); this.ev?.('ult');
   },
   stepUlt(dt, F) { // returns how fast the rest of the world runs
     const p = this.p, on = this.ulT > 0; if (on) { this.ulT = Math.max(0, this.ulT - dt); p.ul = this.ulT / this.ulD; if (this.ulT <= .12 && !this._ue) { this._ue = 1; this.audio.sfx('shift', .7); } if ((this.imT -= dt) <= 0 && Math.hypot(p.vx, p.vz) > 2) { this.imT = .1; this.image(SAND); } } else { this._ue = 0; this.charge(dt * .008); }
-    if (!on && this.uk === 1) return 1; this.uk += ((on ? .13 : 1) - this.uk) * Math.min(1, dt * 11); if (!on && this.uk > .985) this.uk = 1; F.sat = Math.min(this.dream > 0 ? F.sat : 1, 1 - .62 * (1 - this.uk) / .87); F.ca = Math.max(F.ca, .005 * (1 - this.uk)); this.lost += dt * (1 - this.uk); this.audio.still = this.uk < .6 ? 1 : 0; return this.uk;
+    { const D = this.dimT = clamp((this.dimT ?? 0) + (on ? dt / 1.1 : -dt / .6)); U.uDim.value = D > 0 ? 1.5 * (Math.exp(D * 8) - 1) : 0; if (D > 0) U.uDimC.value.set(p.x, p.y + 1, p.z); } /* another world opens out from you, and closes again into you */ if (!on && this.uk === 1) return 1; this.uk += ((on ? SLOW : 1) - this.uk) * Math.min(1, dt * 11); if (!on && this.uk > .985) this.uk = 1; this.lost += dt * (1 - this.uk); this.audio.still = this.uk < .6 ? 1 : 0; return this.uk;
   },
   // nearest foe roughly ahead of someone
   aim(s, range = 17, wide = 1.9) { let b = null, bs = 1e9; for (const e of this.foes) { if (e.dead || e.gone || e.off || Math.abs(e.y - s.y) > 7) continue; const dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz), a = Math.abs(wrap(Math.atan2(dx, dz) - s.yaw)); if (d > range || (a > wide && d > 3)) continue; const q = d + a * 4 + (e.awake ? 0 : 6); if (q < bs) { bs = q; b = e; } } return b; },
@@ -71,7 +71,7 @@ export const MOVES = {
   // A loop only ever repeats what you did. Do something at the same moment as one, and the two add up: the more of you, the more time bends
   // the power blow: whenever a loop is about to strike something near you, a ring closes on it. Strike as it closes and the blows become one
   findPower(dt) {
-    const p = this.p; let b = null; if (!(this.pwCd > this.real) && !this.cut && p.hp > 0) for (const k of this.clones) { if (k.dead || k.gone) continue; const R = k.rec; if (!R.cues) { let l = -9; R.cues = R.E.filter((e) => ['hit', 'cut', 'slam'].includes(e.k) && e.t - l > 1.1 && (l = e.t, 1)); } const c = R.cues.find((e) => e.t > k.t); if (!c || c.t - k.t > 1.15) continue; const s = this.at(R, c.t), w = c.t - k.t, r = c.k === 'hit' ? REACH[c.w] + .5 : 3; for (const e of this.foes) if (e.awake && !e.dead && !e.off && !e.gone && Math.hypot(e.x - s.x, e.z - s.z) < r + e.r && Math.abs(e.y - s.y) < 3 && Math.hypot(e.x - p.x, e.z - p.z) < e.r + 6.5 && (!b || w < b.t)) b = { e, t: w, id: k.id, c: c.t }; }
+    const p = this.p; let b = null; if (!(this.pwCd > this.real) && !this.cut && p.hp > 0) for (const k of this.clones) { if (k.dead || k.gone) continue; const R = k.rec; if (!R.cues) { let l = -9; R.cues = R.E.filter((e) => ['hit', 'cut', 'slam'].includes(e.k) && e.q - l > 1.1 && (l = e.q, 1)); } const c = R.cues.find((e) => e.t > k.t); if (!c || c.q - k.q > 1.15) continue; const s = this.at(R, c.t), w = c.q - k.q, r = c.k === 'hit' ? REACH[c.w] + .5 : 3; for (const e of this.foes) if (e.awake && !e.dead && !e.off && !e.gone && Math.hypot(e.x - s.x, e.z - s.z) < r + e.r && Math.abs(e.y - s.y) < 3 && Math.hypot(e.x - p.x, e.z - p.z) < e.r + 6.5 && (!b || w < b.t)) b = { e, t: w, id: k.id, c: c.t }; }
     const o = this.pw; if (!b && o && o.t < .1 && o.t > -.22 && !(this.pwCd > this.real)) { o.t -= dt; return; } /* a moment late is still in time */ this.pw = b; if (b && b.t < POW && !(o && o.id === b.id && o.c === b.c && o.t < POW)) this.audio.sfx('ratchet');
   },
   power(e, n) {
