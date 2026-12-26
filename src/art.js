@@ -144,9 +144,10 @@ export function cloudSea(seed = 5) {
        vec3 c=mix(uLo,uHi,t); vec3 d=vWP-cameraPosition; float L=length(d); d/=L; float s=pow(max(dot(d,uSun),0.),5.); c+=uFogSun*pow(s,1.5)*t*.35;
        float f=1.-exp(-L*uDen*uFogMul); f=max(f,smoothstep(800.,1700.,L)); gl_FragColor=vec4(mix(c,mix(uFog,uFogSun,s),f),1.); }`, }); g.userData.mats.push(m); return m; };
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = 520;
-  const near = new THREE.InstancedMesh(jit(new THREE.IcosahedronGeometry(1, 2), .1, seed), make(P, 1.2), 330);
+  const ball = (d, s) => jit(new THREE.IcosahedronGeometry(1, d), .1, s); g.userData.lod = [[ball(2, seed), ball(1, seed)], [ball(1, seed + 1), ball(0, seed + 1)]]; // two thirds of all triangles were clouds: weak machines get plainer ones
+  const near = new THREE.InstancedMesh(g.userData.lod[0][0], make(P, 1.2), 330);
   for (let i = 0; i < near.count; i++) { const k = 13 + R() * 13, sy = k * (.6 + R() * .45); M.compose(V((R() - .5) * P, -sy * .5 + R() * 5 - 2, (R() - .5) * P), Q.setFromEuler(new THREE.Euler(0, R() * 6, 0)), V(k * (1 + R() * .7), sy, k * (1 + R() * .5))); near.setMatrixAt(i, M); }
-  const far = new THREE.InstancedMesh(jit(new THREE.IcosahedronGeometry(1, 1), .1, seed + 1), make(0, 1.2), 560);
+  const far = new THREE.InstancedMesh(g.userData.lod[1][0], make(0, 1.2), 560);
   for (let i = 0; i < far.count; i++) { const rr = 230 + Math.pow(R(), .75) * 1400, a = R() * 6.2832, k = 16 + rr * .036, sy = k * (.62 + R() * .75); M.compose(V(Math.cos(a) * rr, -sy * .55 + 1, Math.sin(a) * rr), Q.setFromEuler(new THREE.Euler(0, R() * 6, 0)), V(k * (1 + R() * .8), sy, k * (1 + R() * .5))); far.setMatrixAt(i, M); }
   const pl = new THREE.PlaneGeometry(4000, 4000, 1, 1); pl.rotateX(-Math.PI / 2); pl.translate(0, -11, 0);
   for (const o of [near, far, new THREE.Mesh(pl, make(0, 0))]) { o.frustumCulled = false; g.add(o); } return g;
@@ -187,6 +188,7 @@ export function island(o) {
 }
 
 // ---------- vegetation / props ----------
+export const LOD = { grass: 1 };
 export function grassField(isl, n, cols, { seed = 3, h = .38, avoid = null, flowers = [0xffffff], fl = .05 } = {}) {
   const { H, edge } = isl.userData, r = rng(seed), blades = [];
   for (let i = 0; i < 5; i++) { const g = new THREE.ConeGeometry(.045, 1, 3, 1, true); g.translate(0, .5, 0); at(g, Math.cos(i * 1.7) * .07, 0, Math.sin(i * 1.7) * .07, (i - 1.5) * .16, i, (i % 2 - .5) * .45, 1); blades.push(paint(g, (x, y) => new THREE.Color(1, 1, 1).multiplyScalar(lerp(.7, 1.2, y)))); }
@@ -195,7 +197,7 @@ export function grassField(isl, n, cols, { seed = 3, h = .38, avoid = null, flow
   for (let t = 0; t < n * 6 && k < n; t++) { const a = r() * 6.2832, q = Math.sqrt(r()) * .95, e = edge(a) * q, x = Math.cos(a) * e, z = Math.sin(a) * e; if (avoid && avoid(x, z)) continue; const patch = isl.userData.ns.noise(x * .16, z * .16); if (patch < -.35 + r() * .5) continue; const s = h * (.7 + r() * .9) * (1 + patch * .5);
     M.compose(V(x, H(x, z) - .03, z), Q.setFromEuler(new THREE.Euler(0, r() * 6, 0)), V(1 + r() * .5, s, 1 + r() * .5)); im.setMatrixAt(k, M); im.setColorAt(k++, c.set(cols[0]).lerp(C(cols[1]), r()));
     if (f < fm.count && r() < fl * 1.6 && patch > .05) { M.compose(V(x + .1, H(x, z), z), Q, V(1, 1, 1)); fm.setMatrixAt(f, M); fm.setColorAt(f++, c.set(flowers[Math.floor(r() * flowers.length)])); } }
-  im.count = k; fm.count = f; const G = new THREE.Group(); G.add(im, fm); return G;
+  im.count = k; fm.count = f; im.onBeforeRender = () => { im.count = Math.ceil(k * LOD.grass); }; const G = new THREE.Group(); G.add(im, fm); return G;
 }
 export function tree(seed, leaf, { h = 5, trunk = 0x6a4a4a, w = 1, lod = 1 } = {}) {
   const r = rng(seed), parts = [], L = []; let x = 0, z = 0, y = 0, rad = .3 * h / 5; const lean = (r() - .5) * .5, la = r() * 6;

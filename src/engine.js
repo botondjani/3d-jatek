@@ -27,7 +27,7 @@ export class Engine {
     const sc = this.sun.shadow.camera; Object.assign(sc, { left: -25, right: 25, top: 25, bottom: -25, near: 1, far: 190 });
     this.sun.shadow.mapSize.setScalar(this.weak ? 1536 : 2048);
     this.fx = { flash: 0, flashC: C(0xffffff), rew: 0, hurt: 0, low: 0, sat: 1, fade: 0, dark: 0, ca: 0, bars: 0 }; this.wv = null; this.wvC = V(0, 0, 0); this._w = V(0, 0, 0);
-    this.scale = this.weak ? .82 : 1; this.maxScale = 1; this.msaa = 4; this.auto = true; this.ft = []; this.cool = 0; this.setPal('dawn'); this.pass(); this.resize();
+    this.scale = this.weak ? .82 : 1; this.maxScale = 1; this.msaa = 4; this.detail = 0; this.auto = true; this.ft = []; this.cool = 0; this.setPal('dawn'); this.pass(); r.shadowMap.autoUpdate = false; this.n = 0; this.half = 0; this.phone = matchMedia('(pointer:coarse)').matches; if (this.phone) this.setDetail(1); this.resize();
   }
   setPal(a, b = a, t = 0) {
     const p = PC[a], q = PC[b], c = this.cur; for (const k of COLS) c[k].copy(p[k]).lerp(q[k], t); for (const n of NUMS) c[n] = lerp(p[n], q[n], t); c.sunDir.copy(p.sunDir).lerp(q.sunDir, t).normalize();
@@ -66,9 +66,20 @@ export class Engine {
     this.rt?.dispose(); this.bl?.forEach((x) => x.dispose()); this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: this.msaa }); this.bl = []; let a = w, b = h; for (let i = 0; i < 5; i++) { a = Math.max(4, a >> 1); b = Math.max(4, b >> 1); this.bl.push(new THREE.WebGLRenderTarget(a, b, { type: THREE.HalfFloatType, depthBuffer: false })); }
   }
   blit(m, to, clear = true) { this.tri.material = m; const r = this.r; r.setRenderTarget(to); r.autoClear = clear; r.render(this.ts, this.oc); r.autoClear = true; }
+  setDetail(d) { // 0 all, 1 plainer clouds, shadows every other frame, 2 thinner grass, small shadow map
+    this.detail = d; const [a, b] = this.sea.children, L = this.sea.userData.lod, q = d ? 1 : 0; a.geometry = L[0][q]; b.geometry = L[1][q]; if (d) this.msaa = Math.min(this.msaa, 2); A.LOD.grass = d > 1 ? .5 : 1; const m = d > 1 ? 1024 : this.weak || d ? 1536 : 2048, s = this.sun.shadow; if (s.mapSize.x !== m) { s.mapSize.setScalar(m); s.map?.dispose(); s.map = null; this.n = 0; }
+  }
+  warm() { // draw everything once, hidden things too, while the screen is dark: a shader that is first needed in a fight stops the picture
+    const hid = [], cul = []; this.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } if (o.frustumCulled) { cul.push(o); o.frustumCulled = false; } }); this.r.shadowMap.needsUpdate = true; this.r.setRenderTarget(this.rt); this.r.render(this.scene, this.cam); this.r.setRenderTarget(null); for (const o of hid) o.visible = false; for (const o of cul) o.frustumCulled = true; this.n = 0;
+  }
+  pace(raw) { // screens of 120 Hz and more would only heat the phone: draw about 60 a second, or a steady 30 if nothing else helps
+    (this.rw ??= []).push(raw); if (this.rw.length >= 40) { const m = this.rw.sort((a, b) => a - b)[20]; this.rw.length = 0; this.hz = Math.min(this.hz ?? 1, m); } const n = Math.max(1, Math.round(.0167 / Math.max(.003, this.hz ?? .0167) - .1)) * (this.half ? 2 : 1); return (this.pn = (this.pn ?? 0) + 1) % n === 0;
+  }
   tune(dt) { // keep it smooth: lower or raise the inner resolution from measured frame times
     if (!this.auto || dt > .2) return; this.ft.push(dt); if (this.ft.length < 50) return; const m = [...this.ft].sort((x, y) => x - y)[30]; this.ft.length = 0; this.fps = 1 / m; if (this.cool-- > 0) return;
-    const lo = matchMedia('(pointer:coarse)').matches ? .7 : .56; /* a phone's picture is small already */ if (m > .0192 && this.scale > lo) { this.maxScale = Math.min(this.maxScale, this.scale); this.scale = Math.max(lo, this.scale - (m > .026 ? .14 : .07)); this.cool = 1; if (this.scale < .66) this.msaa = 2; this.resize(true); }
+    if (this.half) { if (--this.half <= 0) this.cool = 0; return; } // after a minute at 30 try again: the machine may have cooled down
+    const mid = this.phone ? .74 : .68, lo = this.phone ? .62 : .56; // one step at a time, the least visible first
+    if (m > .0192) { this.maxScale = Math.min(this.maxScale, this.scale); this.cool = 1; if (this.scale > mid) this.scale = Math.max(mid, this.scale - (m > .026 ? .14 : .07)); else if (this.detail < 1) this.setDetail(1); else if (this.scale > lo) this.scale = Math.max(lo, this.scale - .07); else if (this.detail < 2) this.setDetail(2); else { if (m > .023) this.half = 40; return; } if (this.scale < .72) this.msaa = 2; this.resize(true); }
     else if (m < .0172 && this.scale < this.maxScale - .08) { this.scale += .05; this.cool = 6; this.resize(true); }
   }
   focus(p) { // shadow frustum follows the player, snapped to texels
@@ -77,7 +88,7 @@ export class Engine {
   render(t) {
     const r = this.r, f = this.fx, o = this.mOut.uniforms, c = this.cam; U.uTime.value = t; U.uCam.value.copy(c.position); this.clock.position.set(c.position.x + this.clockOff.x, U.uSeaY.value + 34 + this.clockOff.y, c.position.z + this.clockOff.z);
     this.fill.target.position.copy(c.position); this.fill.position.set(0, .5, 1).applyQuaternion(c.quaternion).add(c.position); r.info.reset();
-    r.setRenderTarget(this.rt); r.render(this.scene, c); let src = this.rt; this.bl.forEach((b, i) => { this.mDown.uniforms.t.value = src.texture; this.mDown.uniforms.px.value.set(1 / src.width, 1 / src.height); this.mDown.uniforms.first.value = i ? 0 : 1; this.blit(this.mDown, b); src = b; });
+    r.shadowMap.needsUpdate = !this.detail || this.n++ % 2 === 0; r.setRenderTarget(this.rt); r.render(this.scene, c); let src = this.rt; this.bl.forEach((b, i) => { this.mDown.uniforms.t.value = src.texture; this.mDown.uniforms.px.value.set(1 / src.width, 1 / src.height); this.mDown.uniforms.first.value = i ? 0 : 1; this.blit(this.mDown, b); src = b; });
     for (let i = this.bl.length - 1; i > 0; i--) { this.mUp.uniforms.t.value = this.bl[i].texture; this.mUp.uniforms.px.value.set(1 / this.bl[i].width, 1 / this.bl[i].height); this.mUp.uniforms.k.value = .85; this.blit(this.mUp, this.bl[i - 1], false); }
     if (this.wv) { const q = this.wv; q.t += q.last === null ? 0 : clamp(t - q.last, 0, .05); q.last = t; const p = q.t / q.d; if (p >= 1) { this.wv = null; o.wr.value = 9; } else { const v = this._w.copy(this.wvC).project(c); o.wo.value.set(clamp(v.x * .5 + .5, .1, .9), clamp(v.y * .5 + .5, .1, .9)); o.wr.value = p ** 1.7 * (c.aspect + .35) + .02; o.old.value = this.old.texture; } }
     o.t.value = this.rt.texture; o.b.value = this.bl[0].texture; o.ex.value = this.cur.exp; o.flash.value.set(f.flashC.r, f.flashC.g, f.flashC.b, clamp(f.flash)); for (const k of ['rew', 'hurt', 'low', 'sat', 'fade', 'dark', 'ca']) o[k].value = f[k]; o.time.value = t % 1000; o.asp.value = c.aspect; this.blit(this.mOut, null);

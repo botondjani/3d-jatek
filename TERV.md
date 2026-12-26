@@ -39,6 +39,14 @@ Szabályok, amelyek ebből következnek:
 Rezgés találatkor, földet éréskor és huroknál. A gombjelek mindig ahhoz igazodnak, amit épp használsz.
 A kamera automatikus, finoman elmozdítható, és magától visszaáll.
 
+### Gyakorlás a történet előtt
+
+Új játéknál a nehézség után választhatsz: gyakorlás vagy rögtön a történet. A gyakorlótéren tíz rövid lépés jön (mozgás, kamera, ugrás, vágás, horgony, rögzített ütés, visszatekerés, a klón, időnyíl, robbantás), mindegyik megvárja, amíg megcsinálod. A szünet menüből átugorható. Ellenőrzés: `node tools/lesson.cjs`.
+
+### Kamera
+
+Lágyan indul és áll meg, bossharcnál sem kapja el a fejét, és ha közel vagy az ellenfélhez, nyugton marad. Amerre te fordítod, arra is marad egy ideig; állva végig. Ellenőrzés: `node tools/camera.cjs 024`.
+
 ### Telefonon
 
 Fektetve, teljes képernyőn. A bal hüvelykujj alatt ott a kar, ahol leteszed; a jobb alatt a gombok (vágás, ugrás, villanás, mágia, hurok, robbantás, homokóra), a szabad részen húzva forog a kamera. Csak az a gomb látszik, amit már tudsz; a halvány most nem használható. A tippek ugyanazokat a jeleket mutatják. Az ujj át is gördülhet egyik gombról a másikra (villanás, majd vágás).
@@ -186,6 +194,8 @@ Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, leb
 - Three.js, egyetlen weboldal, telepítés nélkül. Privát link, amelyet csak te látsz, amíg meg nem osztod.
 - Automatikus mentés minden ellenőrzőpontnál. Magyar és angol szöveg.
 - A látványtervek kb. 1 millió háromszögből állnak. **Átlagos laptophoz ezt nagyjából a felére csökkentem**, és a játék magától állítja a felbontást, hogy folyamatos maradjon.
+
+- Ha lassul a gép, lépésenként egyszerűsít: felbontás, felhők és árnyék, fű, végül egyenletes 30 kép. 120 Hz-es kijelzőn is csak 60 képet rajzol, hogy ne melegedjen. Minden látványprogram betöltéskor fordul le, harc közben egy sem (`node tools/shaders.cjs 4`).
 
 **Építési sorrend**
 1. Mozgás, kamera, kontroller, fizika
