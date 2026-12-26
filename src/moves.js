@@ -1,7 +1,7 @@
 // Magic, special blows and what happens when you act in step with your past. Spells and blows are recorded, so a loop repeats them too.
 import * as A from './art.js';
 import { REACH, CLONE } from './hero.js';
-import { WP, ULT } from './game.js';
+import { WP, ULT, POW } from './game.js';
 const { V, clamp, lerp, smooth } = A; const PI = Math.PI, TAU = PI * 2, wrap = (a) => { a = (a + PI) % TAU; return (a < 0 ? a + TAU : a) - PI; };
 const SAND = 0xffd890, ICE = 0x9fdcff, VOID = 0xb890ff; export const MANA = 3;
 let hoop; const hoopM = {}; export const cue = (ci) => { hoop ??= new A.THREE.RingGeometry(.93, 1, 40).rotateX(-PI / 2); const M = hoopM[ci] ??= A.glow(CLONE[ci], 2.4), m = new A.THREE.Mesh(hoop, M); m.position.y = .1; m.visible = false; return m; }; // closes in on a loop as its next blow comes
@@ -69,6 +69,17 @@ export const MOVES = {
   },
   // ---------- in step with your past ----------
   // A loop only ever repeats what you did. Do something at the same moment as one, and the two add up: the more of you, the more time bends
+  // the power blow: whenever a loop is about to strike something near you, a ring closes on it. Strike as it closes and the blows become one
+  findPower(dt) {
+    const p = this.p; let b = null; if (!(this.pwCd > this.real) && !this.cut && p.hp > 0) for (const k of this.clones) { if (k.dead || k.gone) continue; const R = k.rec; if (!R.cues) { let l = -9; R.cues = R.E.filter((e) => ['hit', 'cut', 'slam'].includes(e.k) && e.t - l > 1.1 && (l = e.t, 1)); } const c = R.cues.find((e) => e.t > k.t); if (!c || c.t - k.t > 1.15) continue; const s = this.at(R, c.t), w = c.t - k.t, r = c.k === 'hit' ? REACH[c.w] + .5 : 3; for (const e of this.foes) if (e.awake && !e.dead && !e.off && !e.gone && Math.hypot(e.x - s.x, e.z - s.z) < r + e.r && Math.abs(e.y - s.y) < 3 && Math.hypot(e.x - p.x, e.z - p.z) < e.r + 6.5 && (!b || w < b.t)) b = { e, t: w, id: k.id, c: c.t }; }
+    const o = this.pw; if (!b && o && o.t < .1 && o.t > -.22 && !(this.pwCd > this.real)) { o.t -= dt; return; } /* a moment late is still in time */ this.pw = b; if (b && b.t < POW && !(o && o.id === b.id && o.c === b.c && o.t < POW)) this.audio.sfx('ratchet');
+  },
+  power(e, n) {
+    if (this.pwCd > this.real) return; this.pwCd = this.real + 1.5; this.pw = null; this.powT = 0; const p = this.p, y = e.y + (e.cy ?? 1), L = [p, ...this.clones.filter((k) => !k.dead && !k.gone && Math.hypot(k.x - e.x, k.z - e.z) < 6).slice(0, n - 1)];
+    for (const s of L) { const dx = e.x - s.x, dz = e.z - s.z, l = Math.hypot(dx, dz) || 1, c = s === p ? 0xffe0a0 : CLONE[s.ci]; this.fx.streaks(s.x, s.y + 1.1, s.z, dx / l, dz / l, 16, c, { v: 22, wide: .16, s: .07, l: .4 }); this.fx.ring(e.x, y, e.z, c, { r: 3.4 + n * .5, d: .45, w: .1, k: 1.8, flat: false, yaw: Math.atan2(dx, dz) }); }
+    this.fx.star(e.x, y, e.z, 0xffb850, 2.4 + n * .5, .2); this.fx.ring(e.x, e.y + .16, e.z, 0xffc860, { r: 6 + n * 1.5, d: .6, w: .14, k: 2 }); this.fx.dust(e.x, e.y, e.z, 24, 0xffe0b0, 11); this.audio.sfx('slam'); this.audio.sfx('blast'); this.input.rumble(240, .9); this.hitstop(.14); this.cam.shake = Math.max(this.cam.shake, .7); this.cam.kick = 9; this.charge(.06); this.stats.power = (this.stats.power ?? 0) + 1;
+    const d = WP[this.weapon].d.at(-1); for (const f of [...this.foes]) if (f !== e && !f.dead && !f.gone && !f.off && f.awake && Math.hypot(f.x - e.x, f.z - e.z) < 4.5 + f.r && Math.abs(f.y - e.y) < 3) f.hurt({ dmg: d * .6, src: 'env', x: e.x, z: e.z, fin: !(f.fz > 0), nj: 1, ctr: 1 }); if (!e.dead) e.hurt({ dmg: d * (.35 + n * .4), src: 'env', x: p.x, z: p.z, fin: true, nj: 1, ctr: 1 }); this.ui?.power?.(n); this.ev?.('power');
+  },
   twist(e, n, w) {
     const B = this.abil, c = CLONE[n % 3]; if (!B.twist) return; if (!(this._tw > this.real)) { this._tw = this.real + 3.5; this.dream = Math.max(this.dream, .75); this.audio.sfx('dodge'); this.fx.ring(e.x, e.y + .14, e.z, 0xffe0a0, { r: 8, d: .8, w: .05, k: 1.6 }); this.ev?.('twist'); }
     if (n < 3 || !B.tloop || e.dead || e.ghosty) return; const big = n > 3 && B.rupt, on = this.echo.find((q) => q.e === e); if (on) { if (big && !on.big) { on.big = true; on.n = 6; this.rupture(e); } return; } if (this._tl > this.real) return; this._tl = this.real + 6;

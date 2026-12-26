@@ -10,9 +10,9 @@ export const turn = (a, b, m) => { const d = wrap(b - a); return a + clamp(d, -m
 export const WP = {
   sword: { d: [10, 10, 18], dur: [.3, .3, .46], at: .34, half: 1.2, lunge: 4.5 }, dual: { d: [6, 6, 6, 6, 13], dur: [.19, .19, .19, .19, .33], at: .36, half: 1.05, lunge: 4 }, scythe: { d: [20, 30], dur: [.54, .72], at: .4, half: 1.9, lunge: 3 },
 };
-const RUN = 6.4, JUMP = 9.4, GRAV = 23, BOUNCE = 13.2, DASH = 21, DASHT = .19; export const MAXREC = 20, ULT = 5;
+const RUN = 6.4, JUMP = 9.4, GRAV = 23, BOUNCE = 13.2, DASH = 21, DASHT = .19; export const POW = .55, MAXREC = 20, ULT = 5;
 // hp: your hearts, dmg: how hard you hit, w: how fast everyone else is, sync: how close together counts as 'at once'
-export const DIFF = [{ hp: 8, dmg: 1.35, w: .85, sync: .4 }, { hp: 5, dmg: 1, w: 1, sync: .28 }, { hp: 4, dmg: .85, w: 1.12, sync: .24 }];
+export const DIFF = [{ hp: 8, dmg: 1.35, w: .85, sync: .42 }, { hp: 5, dmg: 1, w: 1, sync: .3 }, { hp: 4, dmg: .85, w: 1.12, sync: .24 }];
 const clone = (o) => (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
 
 export class Game {
@@ -36,7 +36,7 @@ export class Game {
   // fn(u) → [camera x, y, z, look x, y, z, fov]; blends in and out of the normal camera, controls stay as they were
   close(d, fn, gap = 0) { if (this.zoom || this.cut || this.dying || this.real - this.zoomAt < gap) return false; if (gap) this.zoomAt = this.real; this.zoom = { t: 0, d, fn }; return true; }
   closeWeapon(f, gap, d = .85) {
-    const p = this.p, dx = f.x - p.x, dz = f.z - p.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, s = Math.cos(this.cam.yaw) * ux - Math.sin(this.cam.yaw) * uz > 0 ? -1 : 1, h = V(0, 0, 0); return this.close(d, (u) => { this.rig.Hr.getWorldPosition(h); const big = f.boss ? 1.9 : 0, k = 2.5 + big - u * .4, m = .5 + big * .4, hy = f.boss ? Math.max(h.y, p.y + 1.5) : h.y; return [p.x + uz * s * k + ux * (m + u * .5), p.y + 1.25 + big * .4, p.z - ux * s * k + uz * (m + u * .5), h.x + ux * m, hy + .1 + big * .25, h.z + uz * m, 42]; }, gap);
+    const p = this.p, dx = f.x - p.x, dz = f.z - p.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, s = Math.cos(this.cam.yaw) * ux - Math.sin(this.cam.yaw) * uz > 0 ? -1 : 1, h = V(0, 0, 0); return this.close(d, (u) => { this.rig.Hr.getWorldPosition(h); const big = f.boss ? 3.4 : 0, k = 2.5 + big - u * .4, m = .5 + big * .25, hy = f.boss ? Math.max(h.y, p.y + 1.5) : h.y; return [p.x + uz * s * k + ux * (m + u * .5), p.y + 1.25 + big * .3, p.z - ux * s * k + uz * (m + u * .5), h.x + ux * m, hy + .1, h.z + uz * m, 42]; }, gap);
   }
   closeBoss(b, d = 1, o = {}) {
     const p = this.p, dx = p.x - b.x, dz = p.z - b.z, l = Math.hypot(dx, dz) || 1, a0 = Math.atan2(dx / l, dz / l), H = b.sc ? b.sc * 1.42 : b.h * .9, k = b.sc ?? 3.1; return this.close(d, (u) => { const a = a0 + (o.a0 ?? .5) + (o.turn ?? -.25) * u, r = k * lerp(o.r0 ?? 2.5, o.r1 ?? 1.7, smooth(0, 1, u)); return [b.x + Math.sin(a) * r, b.y + H * (o.low ?? .72), b.z + Math.cos(a) * r, b.x, b.y + H, b.z, o.fov ?? 42]; });
@@ -85,7 +85,7 @@ export class Game {
       if (k.gone) { this.dropClone(k); continue; } const t0 = k.t; k.inv -= dt; k.t += dt; let jump = false; if (!k.dead) for (const e of k.rec.E) if (e.t > t0 && e.t <= k.t) this.cloneAct(k, e); if (k.t >= k.rec.dur) { k.t = 0; jump = true; if (k.dead) { k.dead = false; } k.hp = 3; if (k.rec.dur > 1.2) this.fx.burst(k.x, k.y + 1, k.z, 6, CLONE[k.ci], { v: 2, g: 1, s: .05 }); }
       this.poseClone(k, dt, jump); k.rig.g.visible = !k.dead; k.rig.g.position.set(k.x, k.y, k.z); k.rig.g.rotation.y = k.yaw; k.rig.tick(k.s, dt, k.vel, this.gust);
     }
-    this.shine(dt);
+    this.shine(dt); this.findPower(dt);
   }
   shine(dt) { // the newest burns brightest, the older the fainter; each flares up as its next blow comes, so you can strike with it
     const L = this.clones.filter((k) => !k.dead); L.forEach((k, i) => { const b = [1, .5, .24][L.length - 1 - i] ?? .24; let w = 9, last = -9; for (const e of k.rec.E) { if (e.t > k.t) { if (e.t - last > .5) w = e.t - k.t; break; } last = e.t; } const q = w < .55 ? 1 - w / .55 : 0; k.lit += (b - k.lit) * Math.min(1, dt * 6); const v = k.lit + q * q * .8, U = k.rig.M.uniforms; U.uK.value = 1.25 * v; U.uA.value = .4 + .6 * Math.min(1, v); k.rig.dim = Math.min(1, v); k.rig.eyes.material.color.set(CLONE[k.ci]).multiplyScalar(3 * Math.max(.4, v)); k.mk.visible = q > 0 && this.foes.some((f) => f.awake && !f.dead && Math.hypot(f.x - k.x, f.z - k.z) < 9); k.mk.scale.setScalar(.45 + 1.7 * (1 - q)); });
@@ -137,7 +137,7 @@ export class Game {
   attack(dir) {
     const p = this.p, W = WP[this.weapon]; if (p.atk && p.atk.t < p.atk.d * .62) { p.abuf = .22; return; } const i = p.comboT > 0 || p.atk ? p.combo % W.d.length : 0; p.combo = i + 1; p.abuf = 0; p.atk = { t: 0, d: W.dur[i], i, fin: i === W.d.length - 1, did: false }; p.comboT = W.dur[i] + .32;
     let best = null, bs = 1e9; const f = dir ?? p.yaw; for (const e of [...this.foes, ...this.ents.filter((n) => n.struck)]) { if (e.dead || e.gone || e.off) continue; const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz) - (e.r ?? .4), a = Math.abs(wrap(Math.atan2(dx, dz) - f)); if (d > REACH[this.weapon] + 1.9 || a > 1.9 || Math.abs(e.y - p.y) > 3.4) continue; const s = d + a * 1.6; if (s < bs) { bs = s; best = e; } } if (best) p.yaw = Math.atan2(best.x - p.x, best.z - p.z); else if (dir !== null) p.yaw = f;
-    const gap = best ? Math.hypot(best.x - p.x, best.z - p.z) - (best.r ?? .4) : 9; p.lunge = gap > 1.1 ? W.lunge * (p.atk.fin ? 1.35 : 1) : .4; this.audio.sfx('swing', this.weapon === 'scythe' ? 2 : 1); if (!p.gr) p.vy = Math.max(p.vy, 1.6);
+    const pw = this.pw && this.pw.t < POW ? this.pw : null; if (pw) { best = pw.e; p.yaw = Math.atan2(best.x - p.x, best.z - p.z); this.powT = this.t + pw.t + .55; } /* your past is about to strike: go with it */ const gap = best ? Math.hypot(best.x - p.x, best.z - p.z) - (best.r ?? .4) : 9; p.lunge = gap > 1.1 ? W.lunge * (p.atk.fin ? 1.35 : 1) : .4; if (pw) p.lunge = clamp((gap - .9) / (p.atk.d * W.at), p.lunge, 22); this.audio.sfx('swing', this.weapon === 'scythe' ? 2 : 1); if (!p.gr) p.vy = Math.max(p.vy, 1.6);
   }
   stepPlayer(dt) {
     const p = this.p, I = this.input, free = p.lock <= 0 && !this.hold; for (const k of ['inv', 'coy', 'buf', 'dashCd', 'wallCd', 'comboT', 'landT', 'hurtT', 'lock', 'abuf', 'dbuf', 'flT', 'dgT', 'pdCd', 'ctrT']) p[k] = Math.max(-1, (p[k] ?? 0) - dt); const cy = this.cam.yaw + this.cam.oy; let mx = 0, mz = 0; if (free && p.hurtT <= 0) { if (I.bot?.wx !== undefined) { mx = I.bot.wx; mz = I.bot.wz; } else { const a = I.mv.x, b = I.mv.y; mx = Math.sin(cy) * b - Math.cos(cy) * a; mz = Math.cos(cy) * b + Math.sin(cy) * a; } }

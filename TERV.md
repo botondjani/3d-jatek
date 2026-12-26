@@ -7,7 +7,7 @@ Látvány: pontosan a hét elkészült látványterv szerint.
 
 | Lépés | Mi történik |
 |---|---|
-| △ először | Horgonyt teszel le, és indul a felvétel (legfeljebb 20 mp). A játék megjegyzi a világ állapotát. |
+| △ először | Horgonyt teszel le, és indul a felvétel (legfeljebb 20 mp). A képernyő tetején óra számol vissza, az utolsó 5 mp-ben pirosan. A játék megjegyzi a világ állapotát. |
 | △ újra | **Minden visszatekeredik** a horgony pillanatára, ellenfelek és szerkezetek is, de a sebzésed megmarad. Te is ott állsz, melletted egy klón, aki ismétli, amit az előbb tettél. |
 | Utána | A klón újra és újra végigjátssza a felvételt, amíg fel nem robbantod. Mindig a legújabb robban, és az a legfényesebb; minél régebbi, annál halványabb. |
 
@@ -41,7 +41,7 @@ A kamera automatikus, finoman elmozdítható, és magától visszaáll.
 
 ### Gyakorlás a történet előtt
 
-Új játéknál a nehézség után választhatsz: gyakorlás vagy rögtön a történet. A gyakorlótéren tíz rövid lépés jön (mozgás, kamera, ugrás, vágás, horgony, rögzített ütés, visszatekerés, a klón, időnyíl, robbantás), mindegyik megvárja, amíg megcsinálod. A szünet menüből átugorható. Ellenőrzés: `node tools/lesson.cjs`.
+Új játéknál a nehézség után választhatsz: gyakorlás vagy rögtön a történet. A gyakorlótéren tizenegy rövid lépés jön (mozgás, kamera, ugrás, vágás, horgony, rögzített ütés, visszatekerés, a klón, Erőcsapás, időnyíl, robbantás), mindegyik megvárja, amíg megcsinálod. A szünet menüből átugorható. Ellenőrzés: `node tools/lesson.cjs`.
 
 ### Kamera
 
@@ -91,6 +91,7 @@ A három út után hosszabb ügyességi pálya, egy időfeladvány, egy nagyobb 
 
 - Kard (kiegyensúlyozott), két penge (gyors), inga-kasza (lassú, széles). Az elején választasz, a szigetek közti pihenőhelyen cserélhetsz.
 - Gyors, folyékony ütéssorok megállás nélkül: bármelyik ütésből azonnal villanhatsz vagy ugorhatsz.
+- **Erőcsapás:** amikor a klónod ütni készül melletted, gyűrű zárul az ellenfélre. Üss, amikor aranyra vált (a klón ütése előtt fél másodperccel már jó): odalendülsz, és közösen, nagyot csaptok. A közelben álló többi ellenfelet is megsebzi, és több klónnal erősebb.
 - Közös csapás: ha a klónoddal negyed másodpercen belül találod el ugyanazt az ellenfelet, nagyot sebez, és **gyógyít**.
 - A köpenyed az életerőd: szakad és halványul. Az utolsó életnél lüktet a kép széle, és elhalkul a zene.
 - Halálkor visszapörögsz az ellenőrzőpontra, a helyeden megfagyott árnyék marad.
@@ -98,6 +99,7 @@ A három út után hosszabb ügyességi pálya, egy időfeladvány, egy nagyobb 
 - **Tökéletes kitérés:** ha az utolsó pillanatban villansz át egy ütésen, egy másodpercre lelassul körülötted az idő, varázserőt kapsz, és a következő ütésed nagyobbat sebez.
 - **Megtántorodás:** elég ütés után a főellenség kibillen. Cserébe több az életereje, és sűrűbben támad.
 - A Rozsdaőr a 2. szigettől pajzzsal is rohamoz, a 3.-tól néha kétszer üt.
+- **Hat külön test:** harangtestű Parancs kalapáccsal, pávafarkú Büszkeség álarcban, szarvas kemence-Harag, pókkarú Félelem, lebegő kezű, síró Bűntudat, és te magad, számlap-glóriával. Súlyuk van: lassan húzzák hátra a fegyvert, dobban a lépésük, üvöltenek szakaszváltáskor.
 - **Az első főellenség lecke:** két félkör zárja körbe, az egyiket te nyitod, a másikat a klónod. A játék lépésenként mutatja a közös ütést.
 - Ha egy főellenségnél többször elbuksz, minden bukás után kicsit nagyobbat sebzel.
 - A tippek addig térnek vissza, amíg a fogás egyszer nem sikerül.
