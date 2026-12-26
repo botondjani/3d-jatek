@@ -99,7 +99,9 @@ Az őrző szigetéről nyílik mindegyik. Kihagyhatók, a térkép zölddel jelz
 | 5 | Három híd, hárman maradnak | **Ötödik szék:** eggyel több élet |
 | 6 | Ketten állnak, ketten ütnek | **Hosszú emlék:** szívósabb klónok |
 
-Ellenőrzés: `node tools/extra.cjs trial|alone|storm|garden|shell`.
+Mind a hatért az **Északi fény** köpeny jár. A szünet menü **Jutalmak** oldalán látszik, mi van már meg, és mi mit ad. Ugyanott lehet köpenyt cserélni.
+
+Ellenőrzés: `node tools/extra.cjs trial|alone|storm|garden|gifts|shell`.
 
 **Homokszem:** elszalad előled. Mindegyik fél másodperccel hosszabb időtágulást ad.
 **Új pályaelemek:** ingák a pallón, óriáskerék, felvillanó lapok, ágyútűz.
@@ -215,6 +217,7 @@ A jelenetekben csak kép és zene van, fekete mozisávokkal, átugorhatóan. Sz�
 - **Elefántcsont:** egy emlék legyőzése sebzés nélkül.
 - **Smaragd-kék:** mind a 25 szilánk.
 - **Aranyhomok:** mind a 6 homokszem.
+- **Északi fény:** mind a 6 mellékpróba.
 - **Indigó:** három klónnal egyszerre eltalálni ugyanazt az ellenfelet.
 - **Új játék plusz:** erősebb ellenfelek, minden képesség az elejétől, és átírt feliratok, mert már tudod az igazságot.
 

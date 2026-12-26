@@ -3,7 +3,7 @@ import * as A from './art.js';
 import { style, stance, begin, pose, turnOf, flipOf, Arm, Trail, lenOf } from './swings.js';
 const { THREE, V, C, lerp, clamp, smooth, at, cyl, box, paint, merge, rng } = A;
 const GOLD = 0xe8b45a, PI = Math.PI, wrap = (a) => a - Math.round(a / (PI * 2)) * PI * 2;
-export const CAPES = { grey: { col: [0x9a9890, 0x565550], trim: null }, teal: { col: [0x0f7276, 0x0a3f4c], trim: GOLD }, indigo: { col: [0x4a44b0, 0x1e1a50], trim: 0x9ad0ff }, ivory: { col: [0xf2e6d2, 0xa88a86], trim: 0xffc890 }, red: { col: [0x9a2430, 0x360a1c], trim: 0xff6a3a }, gold: { col: [0xf0c060, 0x8a5420], trim: 0xfff0b0 }, order: { col: [0x5a7ab8, 0x26305e], trim: 0xffe0a0 }, ember: { col: [0x5e1a12, 0x180608], trim: 0xff7a20 }, white: { col: [0x5468a4, 0x1f2650], trim: 0xc8e4ff }, young: { col: [0x3aa8c8, 0x14506e], trim: 0xc8f4ff } };
+export const CAPES = { grey: { col: [0x9a9890, 0x565550], trim: null }, teal: { col: [0x0f7276, 0x0a3f4c], trim: GOLD }, indigo: { col: [0x4a44b0, 0x1e1a50], trim: 0x9ad0ff }, ivory: { col: [0xf2e6d2, 0xa88a86], trim: 0xffc890 }, red: { col: [0x9a2430, 0x360a1c], trim: 0xff6a3a }, gold: { col: [0xf0c060, 0x8a5420], trim: 0xfff0b0 }, aurora: { col: [0x16283a, 0x070c18], trim: 0x8ff0a8 }, order: { col: [0x5a7ab8, 0x26305e], trim: 0xffe0a0 }, ember: { col: [0x5e1a12, 0x180608], trim: 0xff7a20 }, white: { col: [0x5468a4, 0x1f2650], trim: 0xc8e4ff }, young: { col: [0x3aa8c8, 0x14506e], trim: 0xc8f4ff } };
 export const CLONE = [0x4fd8ff, 0xc58cff, 0xffcf5a];
 
 // ---- cape: one parametric sheet, recomputed each frame ----

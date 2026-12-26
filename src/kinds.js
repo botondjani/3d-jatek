@@ -27,6 +27,7 @@ const wardenM = () => { const g = new THREE.Group(), prof = [[.1, 1.5], [.34, 1.
 export class Warden extends Foe {
   constructor(G, x, y, z, o = {}) { super(G, x, y, z, { hp: 44, r: .75, h: 2.6, cy: 1.5, vh: 1.6, see: 18, fly: true, ph: Math.random() * 6, ...o }); this.b = proto('w', wardenM); this.g.add(this.b); this.kind = 'warden'; this.fy = this.hy + .35; this.y = this.fy; this.rays = [0, 1, 2, 3].map(() => ray(0xffe0a0)); G.eng.scene.add(...this.rays); }
   drop() { for (const h of this.G.hz) if (h.own === this.id && h.t < h.delay) h.t = 1e3; }
+  load(s) { const p = this.ph; super.load(s); this.ph = p; } // its wheel only turns, it has no past to go back to
   kept() { return this.G.foes.filter((f) => f !== this && !f.dead && !f.off && f.awake && !f.boss && f.kind !== 'warden' && f.kind !== 'dummy' && this.dist(f) < 14).slice(0, 4); }
   ai(dt, G) {
     const p = G.p, d = this.dist(p), y = this.dirTo(p), hx = this.hx - this.x, hz = this.hz - this.z, h = Math.hypot(hx, hz); this.fy = this.hy + .35; const K = this.kept(); for (const f of K) f.wd = .25; if (this.st === 'ring') { if (this.t > 1.2) { this.set('idle'); this.cd = 3.5; } return; } this.yaw = turn(this.yaw, y, dt * 4);
