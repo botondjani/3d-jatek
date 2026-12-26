@@ -36,7 +36,7 @@ export class Foe {
     G.audio.sfx('hit'); if (o.src === 'p') { G.input.rumble(45, .35); G.cam.shake = Math.max(G.cam.shake, o.fin ? .22 : .1); } G.fx.burst(this.x - dx / l * this.r * .6, this.y + this.cy, this.z - dz / l * this.r * .6, k < .5 ? 5 : 12, k < .5 ? 0x9aa0b0 : 0xffc070, { v: 7 }); this.onhit?.(o, k); if (this.hp <= 0 && !this.boss) this.die();
   }
   die() { if (this.dead) return; this.dead = true; this.dT = 0; this.hp = 0; const G = this.G; this.drop?.(); G.fx.gears(this.x, this.y + this.cy, this.z, 16); G.fx.burst(this.x, this.y + this.cy, this.z, 24, 0xffb060, { v: 6 }); G.fx.ring(this.x, this.y + .2, this.z, 0xffc070, { r: 3.4 }); G.audio.sfx('break'); this.show(0); G.onkill?.(this); }
-  flash() { const on = this.fl > 0 && (this.wasFl || this.G.real - (this.flT ?? -9) > .22); if (on) this.flT = this.G.real; if (on === this.wasFl) return; this.wasFl = on; this.g.traverse((o) => { if (o.isMesh && !o.userData.nf) { if (on) { o.userData.m0 = o.material; o.material = FLASH; } else if (o.userData.m0) o.material = o.userData.m0; } }); }
+  flash() { const d = this.G.real - (this._flT ?? -9), on = this.fl > 0 && (this._wasFl ? d < .08 : d > .3); if (on === this._wasFl) return; if (on) this._flT = this.G.real; this._wasFl = on; this.g.traverse((o) => { if (o.isMesh && !o.userData.nf) { if (on) { o.userData.m0 = o.material; o.material = FLASH; } else if (o.userData.m0) o.material = o.userData.m0; } }); }
   show(dt) { this.g.visible = !this.dead && !this.off; this.g.position.set(this.x, this.y, this.z); this.g.rotation.y = this.yaw; this.flash(); this.pose?.(dt); }
 }
 
