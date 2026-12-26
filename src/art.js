@@ -282,7 +282,7 @@ export function traveler(o = {}) {
   g.userData = { hip, tor, hd }; return g;
 }
 export function rustguard(o = {}) {
-  const { pose = 0, col = [0x9c5a38, 0x6e3c30], ver = 0x5f9a8a, eye = 0xff7a3a } = o, g = new THREE.Group(), M = mat({ rim: .8, metalness: .35, roughness: .6 }), r = rng(o.seed ?? 3), P = [], c = () => mixc(col[0], col[1], r());
+  const { pose = 0, col = [0x9c5a38, 0x6e3c30], ver = 0x5f9a8a, eye = 0xff7a3a } = o, g = new THREE.Group(), M = mat({ rim: .8, metalness: .35, roughness: .6, cut: true }), r = rng(o.seed ?? 3), P = [], c = () => mixc(col[0], col[1], r());
   for (const s of [-1, 1]) P.push(at(cyl(.2, .28, .8, 7, c(), .03), s * .36, .45, s * .1 * pose, s * .18 * pose), at(box(.44, .22, .7, c(), .04), s * .36, .1, .08 + s * .1 * pose), at(gearGeo(.26, 9, .1, 4, ver), s * .36, .86, .22));
   P.push(at(cyl(.72, .5, 1.15, 9, c(), .05), 0, 1.55, 0), at(cyl(.5, .58, .3, 9, col[1]), 0, .95, 0), at(cyl(.76, .74, .14, 9, ver, .02), 0, 2.08, 0), at(gearGeo(.42, 12, .1, 5, 0xc89a4a), 0, 1.55, .68, -.12), at(cyl(.3, .4, .5, 7, c(), .03), 0, 2.42, .06), at(cyl(.02, .3, .26, 7, ver), 0, 2.78, .06));
   for (const s of [-1, 1]) P.push(at(gearGeo(.5, 11, .3, 5, s > 0 ? ver : col[0]), s * .88, 2.02, 0, 0, Math.PI / 2), at(cyl(.17, .2, .72, 7, c()), s * .96, 1.62, .16, -.5));
@@ -292,7 +292,7 @@ export function rustguard(o = {}) {
   const hb = new THREE.Group(); hb.add(mesh(merge([cyl(.05, .05, 3.5, 6, 0x4a3038), at(shapeGeo([[0, -.4], [.6, -.62], [.78, 0], [.6, .55], [0, .34]], .05, 0xd8c0a0), .03, 1.35, 0), at(cyl(0, .09, .5, 5, 0xd8c0a0), 0, 1.95, 0)]), M)); hb.position.set(-1, 1.45, .8); hb.rotation.set(o.hx ?? .25, 0, o.hz ?? .12); g.add(hb); return g;
 }
 export function timeEater(o = {}) {
-  const g = new THREE.Group(), r = rng(o.seed ?? 6), M = mat({ rim: 2.2, side: THREE.DoubleSide, roughness: .7 }), nu = 26, nv = 18, pos = [], idx = [];
+  const g = new THREE.Group(), r = rng(o.seed ?? 6), M = mat({ rim: 2.2, side: THREE.DoubleSide, roughness: .7, cut: true }), nu = 26, nv = 18, pos = [], idx = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i < nu; i++) { const v = j / nv, a = i / nu * 6.2832, rad = (Math.sin(Math.min(1, v * 2.3) * 1.57) * .95 + v * v * .8) * (1 + .12 * Math.cos(a * 7) * v), tail = v > .55 ? (i % 2 ? .1 : -.7 - r() * .8) * (v - .55) * 2.4 : 0; pos.push(Math.cos(a) * rad + Math.sin(v * 5) * .35 * v, 3.2 - v * 3.2 + tail, Math.sin(a) * rad * .85 - v * v * 1.5 + Math.cos(v * 6 + a) * .1); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * nu + i, b = j * nu + (i + 1) % nu; idx.push(a, b, a + nu, b, b + nu, a + nu); } const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); b.setIndex(idx);
   g.add(mesh(paint(b, (x, y) => mixc(0x120a24, 0x4a2a78, clamp(.55 - y * .16) + (r() - .5) * .16)), M));
