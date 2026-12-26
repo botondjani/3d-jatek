@@ -1,0 +1,118 @@
+# Az utolsó hurok – építési terv
+
+3D-s, böngészős, egyjátékos akció-platformjáték. Hat összefüggő lebegő sziget, kb. 40 perc.
+Látvány: pontosan a hét elkészült látványterv szerint.
+
+## 1. A játék magja: a hurok
+
+| Lépés | Mi történik |
+|---|---|
+| △ először | Horgonyt teszel le, és indul a felvétel (legfeljebb 20 mp). A játék megjegyzi a világ állapotát. |
+| △ újra | **Minden visszatekeredik** a horgony pillanatára, ellenfelek és szerkezetek is. Te is ott állsz, melletted egy klón, aki ismétli, amit az előbb tettél. |
+| Utána | A klón újra és újra végigjátssza a felvételt, amíg nem törlöd vagy fel nem robbantod. |
+
+Szabályok, amelyek ebből következnek:
+
+- **Az életerőd nem tekeredik vissza.** Különben minden hurok ingyen gyógyítana.
+- **A megtalált szilánk és az elért ellenőrzőpont megmarad.**
+- **Főellenségnél a szakaszváltás elszakítja a horgonyt**, így egy megnyert szakaszt nem veszíthetsz el.
+- **A klón a mozgó platformhoz képest ismétel**, tehát fogaskeréken sem csúszik le.
+- **A klón elpusztítható.** A következő körében visszatér, de amit egy Időfaló megeszik, az végleg elveszett.
+- Klónok száma: 1. sziget: 1, 2–3. sziget: 2, 4–6. sziget: 3.
+
+## 2. Irányítás
+
+| | PS-kontroller | Billentyűzet és egér |
+|---|---|---|
+| Mozgás / körbenézés | bal kar / jobb kar | WASD / egér |
+| Ugrás, nyomva tartva siklás | ✕ | Szóköz |
+| Ütés | □ | bal egérgomb |
+| Villanás | ○ | Shift |
+| Horgony, visszaugrás | △ | E |
+| Helycsere klónnal | R1 | Q |
+| Klón felrobbantása | L1 | F |
+| Legrégebbi klón törlése | le nyíl | X |
+| Szünet, jelenet átugrása | Options, ✕ nyomva tartva | Esc, Szóköz nyomva tartva |
+
+Rezgés találatkor, földet éréskor és huroknál. A gombjelek mindig ahhoz igazodnak, amit épp használsz.
+A kamera automatikus, finoman elmozdítható, és magától visszaáll.
+
+## 3. A hat sziget
+
+Mindegyiken három út vezet ugyanoda: ügyességi, harcos és klónos. Az 1–5. szigeten 3-3 emlékszilánk van (összesen 15).
+
+| Sziget | Napszak | Miről szól | Emlék a végén | Amit visszakapsz |
+|---|---|---|---|---|
+| 1. Ébredés | hajnal | Mozgás, ugrás, első klón: kapcsoló, klónról ugrás | **Parancs:** előre jelzett csapásokat vezényel, a klón időzítve megtöri | Villanás |
+| 2. Fogaskerekek | dél | Mozgó platformok, súlyok, lökhető tárgyak | **Büszkeség:** elölről sebezhetetlen, el kell terelni | Falfutás |
+| 3. Aréna | késő délután | Rozsdaőrök hullámai, közös csapás, falfutó gyűrű | **Harag:** egyre gyorsul, a dühét kell ellene fordítani | Siklás |
+| 4. Viharsziget | lila vihar | Felszálló szél, omló hidak, Időfalók | **Félelem:** a klónjaidra vadászik, a sötétből támad | Helycsere |
+| 5. Tükörtorony | alkony | Minden képesség együtt, Visszhangok, a felismerés | **Bűntudat:** minden ütésedet visszaadja, a türelem győzi le | Időrobbanás |
+| 6. Óraszív | csillagos éj | A végső csata | **Te magad:** a fiatal (gyors), a dühös (erős) és a megtört (hurkoló) éned | – |
+
+**Szabad fizika:** kapcsolót, hidat, súlyt klón, ellenfél és tárgy is működtet.
+**Rejtett mesterfogások:** helycsere zuhanás közben, robbanással nagyobb ugrás, villanás klónon át, ellenfél leterelése a szigetről.
+
+## 4. Harc
+
+- Kard (kiegyensúlyozott), két penge (gyors), inga-kasza (lassú, széles). Az elején választasz, a szigetek közti pihenőhelyen cserélhetsz.
+- Gyors, folyékony ütéssorok megállás nélkül: bármelyik ütésből azonnal villanhatsz vagy ugorhatsz.
+- Közös csapás: ha a klónoddal negyed másodpercen belül találod el ugyanazt az ellenfelet, nagyot sebez, és **gyógyít**.
+- A köpenyed az életerőd: szakad és halványul. Az utolsó életnél lüktet a kép széle, és elhalkul a zene.
+- Halálkor visszapörögsz az ellenőrzőpontra, a helyeden megfagyott árnyék marad.
+- Vér nincs: az ellenfelek szikrákra és fogaskerekekre hullanak.
+
+## 5. Történet és átvezető jelenetek
+
+A jelenetekben csak kép és zene van, fekete mozisávokkal, átugorhatóan. Szöveg csak játék közben jelenik meg: a kövek és szilánkok személyes hangú mondatai a kép alján.
+
+1. **Intró:** zuhanás a megállt időben, eltörik az óriásóra, ébredés a szirmok között.
+2. **Öt emlékjelenet** a legyőzött emlékek után: a parancs, a győzelem, a tombolás, a rettegés, és ami utána maradt.
+3. **Tükörtorony:** a tükörképed kilép és megmutatja a háborút, majd te magad vésed fel az első szigeten olvasott üzenetet.
+4. **Három befejezés:** kilépsz, maradsz, vagy összetöröd az Óraszívet. Mindegyiknek két változata van aszerint, hogy sok vagy kevés hurkot használtál.
+5. **Zárókép:** lehull a csuklya, alatta az öreg arcod, aki a fejét csóválja. Újra hullani kezdenek a szirmok.
+6. **Titkos befejezés** mind a 15 szilánkkal (lásd a 9. pontot).
+
+## 6. Újrajátszás
+
+- **Kopott szürke** alapköpeny, dísz nélkül.
+- **Elefántcsont:** egy emlék legyőzése sebzés nélkül.
+- **Smaragd-kék:** mind a 15 szilánk.
+- **Indigó:** három klónnal egyszerre eltalálni ugyanazt az ellenfelet.
+- **Új játék plusz:** erősebb ellenfelek, minden képesség az elejétől, és átírt feliratok, mert már tudod az igazságot.
+
+## 7. Hang
+
+Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, lebegő dallam ketyegéssel, szigetenként más hangszínnel, harcban sűrűbb rétegekkel.
+
+## 8. Technika és ellenőrzés
+
+- Three.js, egyetlen weboldal, telepítés nélkül. Privát link, amelyet csak te látsz, amíg meg nem osztod.
+- Automatikus mentés minden ellenőrzőpontnál. Magyar és angol szöveg.
+- A látványtervek kb. 1 millió háromszögből állnak. **Átlagos laptophoz ezt nagyjából a felére csökkentem**, és a játék magától állítja a felbontást, hogy folyamatos maradjon.
+
+**Építési sorrend**
+1. Mozgás, kamera, kontroller, fizika
+2. Hurok és klónok
+3. Harc, három fegyver, három ellenféltípus
+4. Hat sziget, hat főellenség
+5. Átvezető jelenetek, befejezések, zene, menü, mentés
+6. **1. csiszolókör:** játékérzet, animációk, nehézség
+7. **2. csiszolókör:** látvány minden szigeten, a látványtervekkel összevetve
+
+**Akkor van kész, ha**
+- egy automata játékos az elejétől a végéig végig tudja vinni, mindhárom fegyverrel és mindhárom befejezéssel;
+- mindhárom út mind a hat szigeten bejárható, és sehol nem lehet beragadni;
+- mind a négy klóntrükk és minden képesség külön ellenőrizve működik;
+- szimulált PS-kontrollerrel is minden elérhető;
+- mindkét nyelven minden szöveg elfér, és nincs hibaüzenet;
+- minden szigetről friss kép készül, és azok hozzák a látványtervek szintjét.
+
+**Amit innen nem tudok ellenőrizni,** ezért reggel rád vár: valódi PS-kontroller és a rezgés, a sebesség a te laptopodon, és hogy *jó érzés-e* játszani vele. A 40 perc és a nehézség is becslés, amíg ember nem játszotta végig.
+
+## 9. Két döntés, amire rákérdezek
+
+1. **Titkos befejezés.** Azt kérted, hogy a hurok sose érjen véget, korábban viszont titkos befejezést is választottál. Javaslat: a három befejezés végén az öreg mindig a fejét csóválja, és **egyedül a titkosban** nem. Ott egyszer mégis véget ér.
+2. **Az életerő nem tekeredik vissza** a hurokkal (1. pont). Ha visszatekeredne, sebezhetetlenné tehetnéd magad.
+
+Ha nem írsz mást, mindkettőt a javaslat szerint építem meg.
