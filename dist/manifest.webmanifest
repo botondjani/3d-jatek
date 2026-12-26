@@ -1,13 +1,22 @@
 {
+ "id": "./",
  "name": "Az utolsó hurok",
  "short_name": "Utolsó hurok",
+ "description": "3D időhurkos kalandjáték: vedd fel magad, tekerd vissza az időt, és harcolj a saját múltad mellett.",
  "lang": "hu",
  "start_url": "./",
  "scope": "./",
  "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
  "orientation": "landscape",
  "background_color": "#0b0a16",
  "theme_color": "#0b0a16",
+ "categories": [
+  "games"
+ ],
  "icons": [
   {
    "src": "icon-192.png",
@@ -20,6 +29,18 @@
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
+  },
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
   }
  ]
 }

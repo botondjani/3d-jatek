@@ -72,6 +72,8 @@ Mindegyiken három út vezet ugyanoda: ügyességi, harcos és klónos. Az 1–5
 
 A három út után hosszabb ügyességi pálya, egy időfeladvány, egy nagyobb csata és egy **őrző** jön, csak ezután a főellenség. Két új ellenőrzőpont van: az őrző előtt és után. A történetet itt új kőtáblák és a múlt megfagyott jelenetei viszik tovább, a játék nem áll meg értük.
 
+Minden őrző teste a saját szabályát mutatja: az Ingaőr szeme csak akkor nyílik ki, amikor sebezhető; a Pörgettyű táncosnője ráborul a szoknyájára, ha elfárad; a Pajzskerék a pajzsaival csap; a Viharmadár a karmaival érkezik; a Tükörőrök a hátukon viszik a tükröt, amelyből kiléptek; a Hármas szív bordái összezárulnak, amikor fekszik.
+
 | Sziget | Feladvány | Őrző | Mit kér tőled |
 |---|---|---|---|
 | 1 | Három óra, a megoldás egy falrajzon | Ingaőr | Csak az útja végén sebezhető |
@@ -193,8 +195,10 @@ Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, leb
 
 ## 8. Technika és ellenőrzés
 
-- Three.js, egyetlen weboldal, telepítés nélkül. Privát link, amelyet csak te látsz, amíg meg nem osztod.
+- Three.js, egyetlen weboldal. Telepíthető is (telefon, laptop), és az első megnyitás után **internet nélkül** is elindul. Hálózattal mindig a legfrissebb változat jön be. Az előzetest nem tárolja el. Mérés: `node tools/pwa.cjs`.
 - Automatikus mentés minden ellenőrzőpontnál. Magyar és angol szöveg.
+- **Kamera a Beállításokban:** érzékenység (1–10), fordított oldalirány, fordított fel-le, képernyőrázkódás (teljes, fele, ki). Egérre, kontrollerre és érintésre is érvényes.
+- **Az utad:** szigetenként az idő, és hogy hányszor estél el úton, az őrzőnél és az emléknél. A befejezésnél, a szünetben és a Szigetek oldalon nyílik meg, szövegként kimásolható. Sehova nem küldi el magától. Mérés: `node tools/way.cjs`.
 - A látványtervek kb. 1 millió háromszögből állnak. **Átlagos laptophoz ezt nagyjából a felére csökkentem**, és a játék magától állítja a felbontást, hogy folyamatos maradjon.
 
 - Ha lassul a gép, lépésenként egyszerűsít: felbontás, felhők és árnyék, fű, végül egyenletes 30 kép. 120 Hz-es kijelzőn is csak 60 képet rajzol, hogy ne melegedjen. Minden látványprogram betöltéskor fordul le, harc közben egy sem (`node tools/shaders.cjs 4`).

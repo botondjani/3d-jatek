@@ -25,7 +25,7 @@ export class Input {
       const dz = (a, b) => { const l = Math.hypot(a, b); if (l < .18) return [0, 0]; const k = Math.min(1, (l - .18) / .74) / l; return [a * k, b * k]; }; const [a, b] = dz(gp.axes[0], gp.axes[1]), [c, d] = dz(gp.axes[2] ?? 0, gp.axes[3] ?? 0); if (a || b) { x = a; y = -b; used = true; } if (c || d) { lx = c * 3 * dt; ly = d * 2 * dt; used = true; } if (used) this.dev(1);
     }
     const tc = this.tc; if (tc && this.pad === 2) { for (const a in tc.b) n[a] = 1; if (tc.x || tc.y) { x = tc.x; y = tc.y; } lx += tc.lx; ly += tc.ly; tc.lx = tc.ly = 0; }
-    const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.mv.x = x; this.mv.y = y; this.lk.x = lx + this.m.x * .0026; this.lk.y = ly + this.m.y * .002; this.m.x = this.m.y = 0;
+    const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.mv.x = x; this.mv.y = y; this.lk.x = (lx + this.m.x * .0026) * this.sx; this.lk.y = (ly + this.m.y * .002) * this.sy; this.m.x = this.m.y = 0;
     n.mup |= n.up | (y > .6); n.mdown |= n.down | (y < -.6); n.mleft |= n.left | (x < -.6); n.mright |= n.right | (x > .6); n.ok |= n.jump; n.back = n.pause | (gp?.buttons[1]?.pressed || (n.dash && !gp?.buttons[2]?.pressed) ? 1 : 0);
     if (B) { this.now = { ...B.keys }; this.mv.x = B.x ?? 0; this.mv.y = B.y ?? 0; this.lk.x = this.lk.y = 0; }
   }
