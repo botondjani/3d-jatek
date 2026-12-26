@@ -114,7 +114,7 @@ export class Rig {
   freeze(o, a = .8) { // become a still picture of another rig
     if (this.weapon !== o.weapon) this.setWeapon(o.weapon); Object.assign(this.p, o.p); Object.assign(this.cp, o.cp); this.flA = o.flA; this.spA = o.spA; this.flK = o.flK; this.fh = o.fh; this.apply(); this.arms.forEach((a, i) => { const b = o.arms[i]; a.U.quaternion.copy(b.U.quaternion); a.F.quaternion.copy(b.F.quaternion); a.H.quaternion.copy(b.H.quaternion); }); this.ca.set(o.ca); this.cape.geometry.attributes.position.needsUpdate = true; this.g.position.copy(o.g.position); this.g.rotation.y = o.g.rotation.y; this.g.scale.copy(o.g.scale); this.arc.visible = this.arc2.visible = this.eyes.visible = this.trs[0].m.visible = this.trs[1].m.visible = false; this.g.visible = true; this.M.uniforms.uA.value = this.a0 = a;
   }
-  dispose() { this.g.removeFromParent(); for (const t of this.trs) { t.m.geometry.dispose(); t.m.material.dispose(); } this.cape.geometry.dispose(); if (!this.ghost) this.capeM.dispose(); }
+  dispose() { this.g.removeFromParent(); for (const t of this.trs) { t.m.geometry.dispose(); t.m.material.dispose(); } this.arc.geometry.dispose(); this.arc.material.dispose(); this.cape.geometry.dispose(); if (!this.ghost) this.capeM.dispose(); }
 }
 
 // the face under the hood, seen only once

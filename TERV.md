@@ -212,6 +212,10 @@ Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, leb
 
 - Csak az a felhő és szikra rajzolódik, ami látszik, elölről hátrafelé; a matt felületek fénye rövidebb képlettel készül, ugyanazzal a képpel.
 - **Sima mozgás:** egyetlen ízület, penge, klón, ellenfél vagy kamera se ugorjon egy kockán. Félbeszakított mozdulat onnan folytatódik, ahol tartott. Mérés: `node tools/smooth.cjs 014`.
+- **Képminőség:** Automatikus / Magas / Közepes / Alacsony. Az automatikus egy fokkal jobbról indul, mint ahol legutóbb megállapodott. A drága tétel a felbontás és az élsimítás, nem a távoli szigetek.
+- **Teljesítménymérő:** F3, vagy Beállítások → Kép és teljesítmény. Képfrissítés, felbontás, a leglassabb pillanatok helye. Egy gombbal másolható; a játék semmit nem küld el.
+- **Hibatűrés:** egyszeri hiba egy képbe kerül. Tartós hibánál a legutóbbi ellenőrzőponttól lehet folytatni, ha az sem segít, újratöltést kínál. Ha a videokártya elmegy, a játék megáll és magától visszatér. A mentésből két példány van, és betöltés előtt minden értéket ellenőriz.
+- **Memória:** ugyanazt a szigetet újra bejárva nem nő semmi. Mindez egyben: `node tools/faults.cjs error|gpu|save|leak|meter`.
 - Ha lassul a gép, lépésenként egyszerűsít: felbontás, felhők és árnyék, fű, végül egyenletes 30 kép. 120 Hz-es kijelzőn is csak 60 képet rajzol, hogy ne melegedjen. Minden látványprogram betöltéskor fordul le, harc közben egy sem (`node tools/shaders.cjs 4`).
 
 **Építési sorrend**

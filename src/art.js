@@ -198,7 +198,7 @@ export function island(o) {
 }
 
 // ---------- vegetation / props ----------
-export const LOD = { grass: 1 };
+export const LOD = { grass: 1, far: [38, 105] };
 export function grassField(isl, n, cols, { seed = 3, h = .38, avoid = null, flowers = [0xffffff], fl = .05 } = {}) {
   const { H, edge } = isl.userData, r = rng(seed), blades = [];
   for (let i = 0; i < 5; i++) { const g = new THREE.ConeGeometry(.045, 1, 3, 1, true); g.translate(0, .5, 0); at(g, Math.cos(i * 1.7) * .07, 0, Math.sin(i * 1.7) * .07, (i - 1.5) * .16, i, (i % 2 - .5) * .45, 1); blades.push(paint(g, (x, y) => new THREE.Color(1, 1, 1).multiplyScalar(lerp(.7, 1.2, y)))); }
