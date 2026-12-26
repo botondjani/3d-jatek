@@ -31,13 +31,14 @@ export function stance(st, s, q, i) {
 }
 
 // ---------- two bones from the shoulder to a point ----------
-const UP = .28, FO = .26, a1 = V(0, 0, 0), a2 = V(0, 0, 0), a3 = V(0, 0, 0), qT = new THREE.Quaternion(), qI = new THREE.Quaternion(), qh = new THREE.Quaternion(), q1 = new THREE.Quaternion(), ID = new THREE.Quaternion(), X = V(1, 0, 0);
+const a1 = V(0, 0, 0), a2 = V(0, 0, 0), a3 = V(0, 0, 0), qT = new THREE.Quaternion(), qI = new THREE.Quaternion(), qh = new THREE.Quaternion(), q1 = new THREE.Quaternion(), ID = new THREE.Quaternion(), X = V(1, 0, 0);
 export class Arm {
   constructor(rig, s) { this.s = s; [this.U, this.F, this.H] = s < 0 ? [rig.Ar, rig.Er, rig.Hr] : [rig.Al, rig.El, rig.Hl]; this.tor = rig.tor; this.on = false; this.w = 0; this.keep = [0, 1, 2].map(() => new THREE.Quaternion()); this.op = V(0, 0, 0); this.oq = new THREE.Quaternion(); this.t = 9; this.T = .08; }
-  start(T) { this.t = 0; this.T = T; this.fresh = true; const o = this.op, u = this.U.quaternion, f = this.F.quaternion; a1.set(0, -FO, 0).applyQuaternion(f); a1.y -= UP; o.copy(a1).applyQuaternion(u); o.x += this.s * .22; o.y += .5; o.applyQuaternion(this.tor.quaternion); this.oq.copy(this.tor.quaternion).multiply(u).multiply(f).multiply(this.H.quaternion); }
+  start(T) { this.t = 0; this.T = T; this.fresh = true; const o = this.op, u = this.U.quaternion, f = this.F.quaternion, S = this.U.position, UP = -this.F.position.y, FO = -this.H.position.y; a1.set(0, -FO, 0).applyQuaternion(f); a1.y -= UP; o.copy(a1).applyQuaternion(u); o.x += S.x; o.y += S.y; o.applyQuaternion(this.tor.quaternion); this.oq.copy(this.tor.quaternion).multiply(u).multiply(f).multiply(this.H.quaternion); }
   solve(dt) { // uses h, d, x of path()
+    const S = this.U.position, UP = -this.F.position.y, FO = -this.H.position.y; // the great ones have other shoulders and longer arms
     M.makeBasis(x, d, z.crossVectors(x, d)); qh.setFromRotationMatrix(M); if (this.fresh) { this.fresh = false; this.op.sub(h); this.oq.multiply(q1.copy(qh).invert()); } this.t += dt; const k = 1 - smooth(0, this.T, this.t); if (k > 0) { h.addScaledVector(this.op, k); qh.premultiply(q1.copy(ID).slerp(this.oq, k)); }
-    qT.copy(this.tor.quaternion); qI.copy(qT).invert(); a1.copy(h).applyQuaternion(qI); a1.x -= this.s * .22; a1.y -= .5; const n = a1.length() || 1, l = clamp(n, .16, .525); a1.multiplyScalar(1 / n); const c = clamp((UP * UP + l * l - FO * FO) / (2 * UP * l), -1, 1); a2.set(this.s * .7, -1, -.4); a2.addScaledVector(a1, -a2.dot(a1)).normalize(); a3.copy(a1).multiplyScalar(UP * c).addScaledVector(a2, UP * Math.sqrt(1 - c * c)); a1.multiplyScalar(l).sub(a3).normalize(); a3.normalize(); // a3 upper arm, a1 forearm
+    qT.copy(this.tor.quaternion); qI.copy(qT).invert(); a1.copy(h).applyQuaternion(qI); a1.x -= S.x; a1.y -= S.y; const n = a1.length() || 1, l = clamp(n, .3 * (UP + FO), .972 * (UP + FO)); a1.multiplyScalar(1 / n); const c = clamp((UP * UP + l * l - FO * FO) / (2 * UP * l), -1, 1); a2.set(this.s * .7, -1, -.4); a2.addScaledVector(a1, -a2.dot(a1)).normalize(); a3.copy(a1).multiplyScalar(UP * c).addScaledVector(a2, UP * Math.sqrt(1 - c * c)); a1.multiplyScalar(l).sub(a3).normalize(); a3.normalize(); // a3 upper arm, a1 forearm
     const b = clamp(a3.dot(a1), -1, 1); a2.copy(a1).addScaledVector(a3, -b); if (a2.lengthSq() < 1e-6) a2.set(0, 0, 1); a2.normalize(); a3.negate(); M.makeBasis(a1.crossVectors(a3, a2), a3, a2); this.U.quaternion.setFromRotationMatrix(M); this.F.quaternion.setFromAxisAngle(X, -Math.acos(b)); this.H.quaternion.copy(qT).multiply(this.U.quaternion).multiply(this.F.quaternion).invert().multiply(qh);
     this.on = true; this.w = 1; this.save();
   }
@@ -47,7 +48,7 @@ export class Arm {
   }
 }
 const guard = (s) => { h.set(s * .27, .26, .26); d.set(s * .25, .75, .62).normalize(); x.set(1, 0, 0).addScaledVector(d, -d.x).normalize(); };
-export function begin(rig, st) { const w = rig.weapon, [R, L] = rig.arms, T = w === 'dual' ? .055 : w === 'scythe' ? .13 : .08; R.start(st.R ? T : .15); if (st.L || st.two || w === 'dual') L.start(st.L || st.two ? T : .15); } // before the body moves on
+export function begin(rig, st, bt) { const w = rig.weapon, [R, L] = rig.arms, T = bt || w === 'dual' ? .055 : w === 'scythe' ? .13 : .08; R.start(st.R ? T : .15); if (st.L || st.two || w === 'dual') L.start(st.L || st.two ? T : .15); } // before the body moves on
 export function pose(rig, st, t, dt) {
   const w = rig.weapon, [R, L] = rig.arms;
   if (st.R) path(st.R, t); else guard(-1); if (st.two) { const g = w === 'scythe' ? .5 : .17; p2.copy(h).addScaledVector(d, -g); d2.copy(d); x2.copy(x); } R.solve(dt);

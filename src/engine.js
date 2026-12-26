@@ -58,7 +58,7 @@ export class Engine {
         c+=texture2D(b,w).rgb*.34; c*=1.-dark*smoothstep(.05,.62,r)*.97; c=aces(c); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
         float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.2*sat); c=mix(c,c*c*(3.-2.*c),.42); c=mix(c,vec3(l)*vec3(1.08,.98,.78)+.03,rew*.6);
         c*=1.-dot(q,q)*.36; float e=smoothstep(.36,.86,r); c=mix(c,vec3(.55,.03,.05),e*clamp(hurt*.85+low*(.42+.2*sin(time*5.2)),0.,.85));
-        c=mix(c,flash.rgb,flash.a); c*=1.-fade; c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+time)*43758.5453)-.5)*.012; gl_FragColor=vec4(c,1.); }`);
+        c=mix(c,flash.rgb,flash.a); if(fade>.001){ float R=(asp*.5+.16)*pow(1.-fade,1.25)-.04, d=r-R, an=atan(q.x*asp,q.y)/6.28318*60., m5=mod(floor(an+.5),5.); c*=smoothstep(.012,-.05,d)*(1.-fade*.35); c+=vec3(1.,.8,.48)*(exp(-abs(d-.012)*240.)*.9+step(abs(fract(an+.5)-.5)*R*.105,m5<.5?.0022:.0011)*step(.024,d)*step(d,m5<.5?.052:.038)*.55)*smoothstep(0.,.12,fade)*smoothstep(1.,.86,fade); } c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+time)*43758.5453)-.5)*.012; gl_FragColor=vec4(c,1.); }`);
   }
   resize(force) {
     const W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 1.5), cap = Math.min(1, 1080 / (H * d)); this.r.setPixelRatio(1); const w = Math.max(320, Math.round(W * d * cap * this.scale)), h = Math.max(180, Math.round(H * d * cap * this.scale)); if (!force && this.w === w && this.h === h) return; this.w = w; this.h = h;

@@ -101,6 +101,10 @@ Minden őrző teste a saját szabályát mutatja: az Ingaőr szeme csak akkor ny
 - Halálkor visszapörögsz az ellenőrzőpontra, a helyeden megfagyott árnyék marad.
 - **Átvágás:** villanás közben ütsz, és keresztülvágsz az ellenfélen. **Lecsapás:** esés közben ütsz, áttöri a pajzsot és feldobja a könnyebb ellenfeleket.
 - **Tökéletes kitérés:** ha az utolsó pillanatban villansz át egy ütésen, egy másodpercre lelassul körülötted az idő, varázserőt kapsz, és a következő ütésed nagyobbat sebez.
+- **Mozgó főellenségek.** A sorrend továbbra is kötött, hogy a hurok meg tudja tanulni. Parancs ugrál és földrengést ver; Büszkeség táncolva kerülget és tolleső hull tőle; Harag vágtat, ráugrik és pörög; Félelem eltűnik és mögötted bukkan fel; Bűntudat tükörből tükörbe lép és összecsapja a kezét; Te magad láncban vágsz, hátraszaltózol és villansz.
+- **Az ütés helye** a földbe karcolt számlap: a mutatója körbefut, és amikor odaér, csattan. Utána kihűlő repedés, kitörő tüskék vagy lezuhanó tárgyak maradnak (harang, toll, salak, agyar, kéz, óramutató).
+- **Minden fázis látszik rajtuk:** a harang megreped, a tollkerék sugarat hajt, a kémény lángol, nő még egy fogsor és még egy pár kéz, és magasabbra csap a fény az aréna szélén.
+- **Átmenet:** a kép óralapként szűkül és nyílik, arany számlapperemmel. A menüsorok egymás után úsznak be.
 - **Megtántorodás:** elég ütés után a főellenség kibillen. Cserébe több az életereje, és sűrűbben támad.
 - A Rozsdaőr a 2. szigettől pajzzsal is rohamoz, a 3.-tól néha kétszer üt.
 - **Hat külön test:** harangtestű Parancs kalapáccsal, pávafarkú Büszkeség álarcban, szarvas kemence-Harag, pókkarú Félelem, lebegő kezű, síró Bűntudat, és te magad, számlap-glóriával. Súlyuk van: lassan húzzák hátra a fegyvert, dobban a lépésük, üvöltenek szakaszváltáskor.
