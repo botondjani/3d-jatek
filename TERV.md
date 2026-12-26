@@ -1,6 +1,6 @@
 # Az utolsó hurok – építési terv
 
-3D-s, böngészős, egyjátékos akció-platformjáték. Hat összefüggő lebegő sziget, kb. 40 perc.
+3D-s, böngészős, egyjátékos akció-platformjáték. Hat összefüggő lebegő sziget, kb. 80 perc (becslés: az út hossza nagyjából kétszeres).
 Látvány: pontosan a hét elkészült látványterv szerint.
 
 ## 1. A játék magja: a hurok
@@ -41,7 +41,7 @@ A kamera automatikus, finoman elmozdítható, és magától visszaáll.
 
 ## 3. A hat sziget
 
-Mindegyiken három út vezet ugyanoda: ügyességi, harcos és klónos. Az 1–5. szigeten 3-3 emlékszilánk van (összesen 15).
+Mindegyiken három út vezet ugyanoda: ügyességi, harcos és klónos. Az 1–5. szigeten 5-5 emlékszilánk van (összesen 25), és mind a hat szigeten egy menekülő homokszem.
 
 | Sziget | Napszak | Miről szól | Emlék a végén | Amit visszakapsz |
 |---|---|---|---|---|
@@ -51,6 +51,22 @@ Mindegyiken három út vezet ugyanoda: ügyességi, harcos és klónos. Az 1–5
 | 4. Viharsziget | lila vihar | Felszálló szél, omló hidak, Időfalók, Káprázat, fénysugár és tükrök | **Félelem:** a klónjaidra vadászik, a sötétből támad | Robbanásugrás |
 | 5. Tükörtorony | alkony | Minden képesség együtt, Visszhangok, Ikrek, óramutató, a felismerés | **Bűntudat:** minden ütésedet visszaadja, a türelem győzi le | Időtörés |
 | 6. Óraszív | csillagos éj | A végső csata | **Te magad:** a fiatal (gyors), a dühös (erős) és a megtört (hurkoló) éned | – |
+
+### A szigetek második fele
+
+A három út után hosszabb ügyességi pálya, egy időfeladvány, egy nagyobb csata és egy **őrző** jön, csak ezután a főellenség. Két új ellenőrzőpont van: az őrző előtt és után. A történetet itt új kőtáblák és a múlt megfagyott jelenetei viszik tovább, a játék nem áll meg értük.
+
+| Sziget | Feladvány | Őrző | Mit kér tőled |
+|---|---|---|---|
+| 1 | Három óra, a megoldás egy falrajzon | Ingaőr | Csak az útja végén sebezhető |
+| 2 | Mérleg: a klónjaid súlya emel fel | Pörgettyű | Villanás a pengéin át, belül védtelen |
+| 3 | Egy harang, három kapu | Pajzskerék | A forgó résen át ütni, időtágulással könnyebb |
+| 4 | Repülés gyűrűkön át, időre | Viharmadár | Lecsapás után, vagy a szélből fentről |
+| 5 | Négy óra, a falrajz magasan van | Tükörőr | Csak az igazinak van árnyéka |
+| 6 | Három zár, bármilyen sorrendben | Hármas szív | Mindhárom egyszerre feküdjön |
+
+**Homokszem:** elszalad előled. Mindegyik fél másodperccel hosszabb időtágulást ad.
+**Új pályaelemek:** ingák a pallón, óriáskerék, felvillanó lapok, ágyútűz.
 
 **Szabad fizika:** kapcsolót, hidat, súlyt klón, ellenfél és tárgy is működtet.
 **Rejtett mesterfogások:** robbanással nagyobb ugrás, villanás klónon át, ellenfél leterelése a szigetről.
@@ -134,7 +150,7 @@ A jelenetekben csak kép és zene van, fekete mozisávokkal, átugorhatóan. Sz�
 3. **Tükörtorony:** a tükörképed kilép és megmutatja a háborút, majd te magad vésed fel az első szigeten olvasott üzenetet.
 4. **Három befejezés:** kilépsz, maradsz, vagy összetöröd az Óraszívet. Mindegyiknek két változata van aszerint, hogy sok vagy kevés hurkot használtál.
 5. **Zárókép:** lehull a csuklya, alatta az öreg arcod, aki a fejét csóválja. Újra hullani kezdenek a szirmok.
-6. **Titkos befejezés** mind a 15 szilánkkal (lásd a 9. pontot).
+6. **Titkos befejezés** mind a 25 szilánkkal (lásd a 9. pontot).
 
 ## 6. Újrajátszás
 
@@ -142,7 +158,8 @@ A jelenetekben csak kép és zene van, fekete mozisávokkal, átugorhatóan. Sz�
 - **Gyakorlóhely:** bábuk, falfutás, magas perem, gyorsan töltődő varázserő. Sorban végigvezet a fogásokon, és a szünet menüből bármelyik ismert ellenfelet odahívhatod. A mentésedhez nem nyúl.
 - **Kopott szürke** alapköpeny, dísz nélkül.
 - **Elefántcsont:** egy emlék legyőzése sebzés nélkül.
-- **Smaragd-kék:** mind a 15 szilánk.
+- **Smaragd-kék:** mind a 25 szilánk.
+- **Aranyhomok:** mind a 6 homokszem.
 - **Indigó:** három klónnal egyszerre eltalálni ugyanazt az ellenfelet.
 - **Új játék plusz:** erősebb ellenfelek, minden képesség az elejétől, és átírt feliratok, mert már tudod az igazságot.
 

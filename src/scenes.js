@@ -5,7 +5,7 @@ import { PAL } from './engine.js';
 const { THREE, V, C, lerp, clamp, smooth, at, merge, mesh, paint, box, cyl, gearGeo, mixc, rng } = A; const PI = Math.PI, X0 = 6000;
 const Z3 = V(0, 0, 0);
 
-function bake(o) { // one posed figure as a single mesh, for crowds
+export function bake(o) { // one posed figure as a single mesh, for crowds
   const r = new Rig(o); r.g.position.set(0, 0, 0); for (let i = 0; i < 50; i++) r.tick({ a: o.pose ?? 'idle' }, .05, Z3, .3); r.g.updateMatrixWorld(true); const P = []; r.g.traverse((m) => { if (!m.isMesh || !m.visible || m === r.arc || m.parent === r.g) return; const s = m.geometry, g = new THREE.BufferGeometry(); g.setAttribute('position', s.attributes.position.clone()); if (s.index) g.setIndex(s.index.clone()); g.applyMatrix4(m.matrixWorld); const n = g.index ? g.toNonIndexed() : g, k = n.attributes.position.count, cs = s.attributes.color && (() => { const h = new THREE.BufferGeometry(); h.setAttribute('color', s.attributes.color.clone()); if (s.index) h.setIndex(s.index.clone()); return (s.index ? h.toNonIndexed() : h).attributes.color; })(); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n.attributes.position.array), 3)); q.setAttribute('color', new THREE.BufferAttribute(cs ? new Float32Array(cs.array) : new Float32Array(k * 3).fill(m === r.eyes ? 3 : .02), 3)); q.computeVertexNormals(); P.push(q); }); const g = merge(P); r.dispose(); return g;
 }
 export class Set3 {

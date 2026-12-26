@@ -15,10 +15,10 @@ export const MOVES = {
   charge(v) { const p = this.p; if (!this.abil.still || this.ulT > 0 || p.ul >= 1) return; p.ul = Math.min(1, p.ul + v); if (p.ul >= 1) { this.audio.sfx('check'); this.fx.ring(p.x, p.y + .12, p.z, SAND, { r: 3, d: .6, w: .05 }); } },
   ult() {
     const p = this.p; if (!this.abil.still) return; if (this.ulT > 0) { this.ulT = 0; return; } if (p.ul < 1) { this.audio.sfx('cancel'); this.ui?.noUlt?.(); return; }
-    this.ulT = ULT; this.imT = 0; this.audio.sfx('still'); this.input.rumble(320, .5, .9); this.cam.kick = 10; this.eng.wave(p.x, p.y + 1, p.z, 0xffe2b0, .8); for (const [r, d] of [[5, .5], [11, .9]]) this.fx.ring(p.x, p.y + .12, p.z, SAND, { r, d, w: .05, k: 1.6 }); this.fx.burst(p.x, p.y + 1, p.z, 40, SAND, { v: 9, g: 0, l: 1.4, s: .06 }); this.ev?.('ult');
+    this.ulT = this.ulD = ULT + .5 * (this.save?.grains?.length ?? 0); this.imT = 0; this.audio.sfx('still'); this.input.rumble(320, .5, .9); this.cam.kick = 10; this.eng.wave(p.x, p.y + 1, p.z, 0xffe2b0, .8); for (const [r, d] of [[5, .5], [11, .9]]) this.fx.ring(p.x, p.y + .12, p.z, SAND, { r, d, w: .05, k: 1.6 }); this.fx.burst(p.x, p.y + 1, p.z, 40, SAND, { v: 9, g: 0, l: 1.4, s: .06 }); this.ev?.('ult');
   },
   stepUlt(dt, F) { // returns how fast the rest of the world runs
-    const p = this.p, on = this.ulT > 0; if (on) { this.ulT = Math.max(0, this.ulT - dt); p.ul = this.ulT / ULT; if (this.ulT <= .12 && !this._ue) { this._ue = 1; this.audio.sfx('shift', .7); } if ((this.imT -= dt) <= 0 && Math.hypot(p.vx, p.vz) > 2) { this.imT = .1; this.image(SAND); } } else { this._ue = 0; this.charge(dt * .008); }
+    const p = this.p, on = this.ulT > 0; if (on) { this.ulT = Math.max(0, this.ulT - dt); p.ul = this.ulT / this.ulD; if (this.ulT <= .12 && !this._ue) { this._ue = 1; this.audio.sfx('shift', .7); } if ((this.imT -= dt) <= 0 && Math.hypot(p.vx, p.vz) > 2) { this.imT = .1; this.image(SAND); } } else { this._ue = 0; this.charge(dt * .008); }
     if (!on && this.uk === 1) return 1; this.uk += ((on ? .13 : 1) - this.uk) * Math.min(1, dt * 11); if (!on && this.uk > .985) this.uk = 1; F.sat = Math.min(this.dream > 0 ? F.sat : 1, 1 - .62 * (1 - this.uk) / .87); F.ca = Math.max(F.ca, .005 * (1 - this.uk)); this.lost += dt * (1 - this.uk); this.audio.still = this.uk < .6 ? 1 : 0; return this.uk;
   },
   // nearest foe roughly ahead of someone

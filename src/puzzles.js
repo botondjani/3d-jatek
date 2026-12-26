@@ -5,9 +5,9 @@ const { THREE, V, C, lerp, clamp, at, merge, mesh, paint, box, cyl, gearGeo } = 
 const near = (e, G, r) => Math.hypot(G.p.x - e.x, G.p.z - e.z) < r && Math.abs(G.p.y - e.y) < 4;
 
 Object.assign(Level.prototype, {
-  hourglass(x, y, z) { // refills your hour of stillness
+  hourglass(x, y, z, wait = 4) { // refills your hour of stillness
     const [X, Y, Z] = this.w(x, y, z), g = new THREE.Group(), th = this.th; g.add(mesh(merge([at(cyl(.62, .74, .4, 8, th.st[1], .04, 3), 0, .2, 0), at(cyl(.4, .4, .08, 10, th.metal), 0, .5, 0), at(cyl(.4, .4, .08, 10, th.metal), 0, 1.72, 0), ...[0, 1, 2].map((i) => at(cyl(.035, .035, 1.2, 5, th.metal), Math.sin(i * 2.094) * .34, 1.1, Math.cos(i * 2.094) * .34))]), M().b)); const s = new THREE.Mesh(merge([at(new THREE.ConeGeometry(.27, .56, 10), 0, .82, 0), at(new THREE.ConeGeometry(.27, .56, 10), 0, 1.4, 0, PI)]), M().off); g.add(s); g.position.set(X, Y, Z); this.g.add(g); this.col({ x: X, y: Y + .25, z: Z, r: .7, hy: .28, still: true });
-    let cd = 0; return this.ent({ x: X, y: Y, z: Z, glass: 1, update(dt, G) { g.visible = !!G.abil.still; cd -= G.rdt ?? dt; const on = cd <= 0; s.material = on ? M().g : M().off; s.rotation.y += dt; if (on && G.abil.still && !(G.ulT > 0) && G.p.ul < 1 && near(this, G, 1.7)) { cd = 4; G.p.ul = 1; G.audio.sfx('heal'); G.fx.column(X, Y + .4, Z, 0xffd890, 24); } } });
+    let cd = 0; return this.ent({ x: X, y: Y, z: Z, glass: 1, update(dt, G) { g.visible = !!G.abil.still; cd -= G.rdt ?? dt; const on = cd <= 0; s.material = on ? M().g : M().off; s.rotation.y += dt; if (on && G.abil.still && !(G.ulT > 0) && G.p.ul < 1 && near(this, G, 1.7)) { cd = wait; G.p.ul = 1; G.audio.sfx('heal'); G.fx.column(X, Y + .4, Z, 0xffd890, 24); } } });
   },
   tune(ids, seq, out) { // the bells play it to you; play it back
     const bells = ids.map((i) => this.own.ents.find((e) => e.bell === i)), orbs = bells.map((b) => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(.24), M().off); m.position.set(b.x, b.y + 3.1, b.z); this.g.add(m); return m; }), mx = bells.reduce((s, b) => s + b.x, 0) / bells.length, mz = bells.reduce((s, b) => s + b.z, 0) / bells.length; let q = 3, k = -1, lit = -1, glow = 0;
