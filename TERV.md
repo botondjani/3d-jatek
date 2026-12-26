@@ -26,8 +26,8 @@ Szabályok, amelyek ebből következnek:
 |---|---|---|
 | Mozgás / körbenézés | bal kar / jobb kar | WASD / egér |
 | Ugrás, nyomva tartva siklás | ✕ | Szóköz |
-| Ütés | □ | bal egérgomb |
-| Villanás | ○ | Shift |
+| Ütés | ○ vagy R2 | bal egérgomb |
+| Villanás | □ | Shift |
 | Horgony, visszaugrás | △ | E |
 | Helycsere klónnal | R1 | Q |
 | Klón felrobbantása | L1 | F |

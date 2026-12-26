@@ -1,6 +1,6 @@
 // Keyboard + mouse + gamepad, merged into one action state. Also glyphs and rumble.
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyE: 'loop', KeyQ: 'swap', KeyF: 'blast', KeyX: 'drop', KeyJ: 'hit', Escape: 'pause', Enter: 'ok' };
-const PAD = { 0: 'jump', 1: 'dash', 2: 'hit', 3: 'loop', 4: 'blast', 5: 'swap', 9: 'pause', 13: 'drop' };
+const PAD = { 0: 'jump', 1: 'hit', 2: 'dash', 3: 'loop', 4: 'blast', 5: 'swap', 9: 'pause', 13: 'drop' };
 export class Input {
   constructor(el) {
     this.k = {}; this.p = {}; this.now = {}; this.was = {}; this.mv = { x: 0, y: 0 }; this.lk = { x: 0, y: 0 }; this.m = { x: 0, y: 0 }; this.pad = false; this.bot = null; this.el = el; this.rumbleOn = true; this.on = {};
@@ -24,7 +24,7 @@ export class Input {
       const dz = (a, b) => { const l = Math.hypot(a, b); if (l < .18) return [0, 0]; const k = Math.min(1, (l - .18) / .74) / l; return [a * k, b * k]; }; const [a, b] = dz(gp.axes[0], gp.axes[1]), [c, d] = dz(gp.axes[2] ?? 0, gp.axes[3] ?? 0); if (a || b) { x = a; y = -b; used = true; } if (c || d) { lx = c * 3 * dt; ly = d * 2 * dt; used = true; } if (used) this.dev(true);
     }
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.mv.x = x; this.mv.y = y; this.lk.x = lx + this.m.x * .0026; this.lk.y = ly + this.m.y * .002; this.m.x = this.m.y = 0;
-    n.mup |= n.up | (y > .6); n.mdown |= n.down | (y < -.6); n.mleft |= n.left | (x < -.6); n.mright |= n.right | (x > .6); n.ok |= n.jump; n.back = n.pause | n.dash;
+    n.mup |= n.up | (y > .6); n.mdown |= n.down | (y < -.6); n.mleft |= n.left | (x < -.6); n.mright |= n.right | (x > .6); n.ok |= n.jump; n.back = n.pause | (gp?.buttons[1]?.pressed || (n.dash && !gp?.buttons[2]?.pressed) ? 1 : 0);
     if (B) { this.now = { ...B.keys }; this.mv.x = B.x ?? 0; this.mv.y = B.y ?? 0; this.lk.x = this.lk.y = 0; }
   }
   hit(a) { return !!(this.now[a] && !this.was[a]); }
@@ -33,5 +33,5 @@ export class Input {
   rumble(ms, strong, weak = strong) { const v = this.gp?.vibrationActuator; if (!v || !this.rumbleOn || !this.pad) return; try { v.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) })?.catch?.(() => {}); } catch { /* unsupported */ } }
 }
 const ps = (d) => `<svg class="g" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.6"/>${d}</svg>`, key = (t) => `<kbd>${t}</kbd>`;
-const G = { jump: ps('<path d="M13 13l14 14M27 13L13 27"/>'), dash: ps('<circle cx="20" cy="20" r="8"/>'), hit: ps('<rect x="13" y="13" width="14" height="14"/>'), loop: ps('<path d="M20 11.5l9 15.5H11z"/>'), swap: ps('<text x="20" y="25.5">R1</text>'), blast: ps('<text x="20" y="25.5">L1</text>'), drop: ps('<path d="M20 12v15M14 21l6 6 6-6"/>'), move: ps('<text x="20" y="26">L</text>'), look: ps('<text x="20" y="26">R</text>'), pause: ps('<path d="M13 15h14M13 20h14M13 25h14"/>') };
+const G = { jump: ps('<path d="M13 13l14 14M27 13L13 27"/>'), dash: ps('<rect x="13" y="13" width="14" height="14"/>'), hit: ps('<circle cx="20" cy="20" r="8"/>'), r2: ps('<text x="20" y="25.5">R2</text>'), loop: ps('<path d="M20 11.5l9 15.5H11z"/>'), swap: ps('<text x="20" y="25.5">R1</text>'), blast: ps('<text x="20" y="25.5">L1</text>'), drop: ps('<path d="M20 12v15M14 21l6 6 6-6"/>'), move: ps('<text x="20" y="26">L</text>'), look: ps('<text x="20" y="26">R</text>'), pause: ps('<path d="M13 15h14M13 20h14M13 25h14"/>') };
 export const glyph = (a, pad, hu) => pad ? G[a] : ({ jump: key(hu ? 'Szóköz' : 'Space'), dash: key('Shift'), hit: key(hu ? 'Bal klikk' : 'Click'), loop: key('E'), swap: key('Q'), blast: key('F'), drop: key('X'), move: key('W A S D'), look: key(hu ? 'Egér' : 'Mouse'), pause: key('Esc') })[a];
