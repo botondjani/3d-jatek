@@ -1,6 +1,17 @@
 // Who is it? Every memory, every keeper and every machine calls and warns in its own way. roar: it wakes or changes; warn: it is about to strike.
 // (a: the synth, t: now, T: tone, N: noise, p: pitch; r and w: how loud, so that all of them carry equally far)
 const ticks = (a, t, n, g, f = 3400, v = .16) => { for (let i = 0; i < n; i++) a.noise({ f, q: 9, t: t + i * g, d: .03, v }); };
+// The moment it appears. The music holds its breath, the air is drawn in, and then everything lands at once: a drum below hearing, a wall of low brass, iron that goes on ringing. Only then does it speak in its own voice.
+const CHORD = { b0: [0, 7, 12], b1: [0, 7, 12, 16], b2: [0, 6, 12], b3: [0, 1, 12], b4: [0, 3, 12, 15], b5: [0, 7, 10, 12], k0: [0, 12], k1: [0, 7], k2: [0, 6], k3: [0, 1], k4: [0, 3], k5: [0, 7] };
+export function entry(a, t, who, root) {
+  const big = who[0] === 'b', k = big ? 1 : .62, h = t + (big ? .42 : .3), d = big ? 3.4 : 1.9, f = 440 * 2 ** (((root % 12) + 24 - 69) / 12), N = (o) => a.noise(o), T = (o) => a.tone(o); a.duck(h - t + d * .7);
+  N({ t, f: 260, f2: 5200, q: .9, d: h - t + .04, a: h - t, v: .3 * k, r: .4 }); T({ t, f: f * 2, f2: f * 4, d: h - t + .04, a: h - t, v: .12 * k, type: 'triangle' }); // the breath in
+  T({ t: h, f: 118, f2: 29, d: big ? 1.5 : .9, v: (big ? .4 : .55) * k, r: .3 }); T({ t: h, f: f, d: d * .9, a: .02, v: .2 * k, r: .2 }); N({ t: h, f: 170, f2: 60, q: .5, d: .5, v: .55 * k }); N({ t: h, f: 2400, f2: 700, q: .5, d: .16, v: .22 * k }); // the blow
+  for (const [i, s] of CHORD[who].entries()) a.brass(f * 2 ** (s / 12) * 2, h + i * .012, d, .2 * k / (1 + i * .2), 2600 - i * 200); if (big) a.brass(f, h, d, .12, 1400); // the brass, high enough for the small speakers of a laptop
+  for (const [m, v, l] of [[5.4, .05, 1], [8.93, .036, .8], [13.3, .026, .6], [17.9, .016, .45]]) T({ t: h, f: f * m * (big ? 1 : 1.5), d: d * 1.25 * l, a: .006, v: v * k, r: 1.6 }); // the gong
+  if (big) for (const q of [1.05, 1.32]) { T({ t: h + q, f: 74, f2: 34, d: .5, v: .42 }); N({ t: h + q, f: 130, q: .6, d: .22, v: .3 }); } // two more steps towards you
+  const W = VOICE[who], g = a.c.createGain(), b = a.bus, m = h + (big ? .62 : .34); g.gain.value = (W.r ?? 1) * (big ? .9 : .7); g.connect(b ?? a.sg); a.bus = g; try { W.roar(a, m, (o) => T({ t: m, ...o }), (o) => N({ t: m, ...o }), 1); } finally { a.bus = b; }
+}
 export const VOICE = {
   // the six memories
   b0: { w: 1.3, // command: a war horn and three drums

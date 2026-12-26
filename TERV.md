@@ -9,7 +9,7 @@ Látvány: pontosan a hét elkészült látványterv szerint.
 |---|---|
 | △ először | Horgonyt teszel le, és indul a felvétel (legfeljebb 20 mp). A képernyő tetején óra számol vissza, az utolsó 5 mp-ben pirosan. A játék megjegyzi a világ állapotát. |
 | △ újra | **Minden visszatekeredik** a horgony pillanatára, ellenfelek és szerkezetek is, de a sebzésed megmarad. Te is ott állsz, melletted egy klón, aki ismétli, amit az előbb tettél. |
-| Utána | A klón újra és újra végigjátssza a felvételt, amíg fel nem robbantod. Mindig a legújabb robban, és az a legfényesebb; minél régebbi, annál halványabb. |
+| Utána | A klón újra és újra végigjátssza a felvételt, amíg fel nem robbantod. Mindig a legrégebbi robban, és az a legfényesebb; minél újabb, annál halványabb. Főellenség és őrző legyőzése után a klónok maguktól eltűnnek. |
 
 Szabályok, amelyek ebből következnek:
 
@@ -31,7 +31,7 @@ Szabályok, amelyek ebből következnek:
 | Ütés | ○ vagy R2 | bal egérgomb |
 | Villanás | □ | Shift |
 | Horgony, visszaugrás | △ | E |
-| A legújabb klón felrobbantása | R1 | Q vagy F |
+| A legrégebbi klón felrobbantása | R1 | Q vagy F |
 | Időtágulás | L1 | R |
 | Varázslat: koppintva időnyíl, nyomva tartva nagy varázslat | L2 | jobb egérgomb |
 | Térkép | Share vagy az érintőpad | M |
@@ -187,7 +187,7 @@ Három rekesznyi varázserő, balra lent látszik. Lassan magától is telik, de
 ### Amit a hurkokkal még lehet
 
 - **A klón a varázslataidat, az átvágást és a lecsapást is megismétli**, ingyen, de gyengébb varázslattal.
-- **Robbantás** (az elejétől): mindig a legújabb klón robban. A hosszabb hurok nagyobbat szól. Az 5. szigettől, ha a levegőben robban melletted, feldob.
+- **Robbantás** (az elejétől): mindig a legrégebbi klón robban (úgyis ő esne ki következőnek). A hosszabb hurok nagyobbat szól. Az 5. szigettől, ha a levegőben robban melletted, feldob.
 - **Együtt a múltaddal:** amit ugyanabban a pillanatban teszel, mint a klónjaid, az összeadódik. A klón ütés előtt felizzik, és egy gyűrű szűkül rá.
   - ketten egyszerre: **időcsavar** (2. szigettől), lelassul a világ;
   - hárman egyszerre: **időhurok** (4. szigettől), az ellenfél beleragad, és háromszor újra elszenvedi az ütést;
@@ -200,22 +200,26 @@ Három rekesznyi varázserő, balra lent látszik. Lassan magától is telik, de
 - **Harangdallam** (3. sziget): meghallgatod, aztán sorrendben visszajátszod.
 - **Fénysugár** (4. sziget): a tükröket ütéssel forgatod, amíg a fény a kristályhoz ér.
 - **Óramutató** (5. sziget): akkor kongatod meg, amikor a mutató a kék fényhez ér. Háromszor egymás után.
+- **Zárt ajtó, hiányzó híd:** ha a közelébe érsz, a felirat megmondja, mi nyitja és mennyi hiányzik még, és vékony fényfonal vezet a legközelebbi forráshoz (`src/locks.js`). Minden zárnak kell forrása legyen: `node tools/locks.cjs`.
+- **Kőtábla és kőfal:** a kőtábla a történetet meséli, elég mellé állni, és az olvasatlan felett jel lebeg. A kőfal az órák helyes állását mutatja, a pöttyök mondják meg, melyik melyik.
 
 ## 5. Történet és átvezető jelenetek
 
-A jelenetekben csak kép és zene van, fekete mozisávokkal, átugorhatóan. Szöveg csak játék közben jelenik meg: a kövek és szilánkok személyes hangú mondatai a kép alján.
+A jelenetekben kép, zene és egy-két rövid felirat van, fekete mozisávokkal, átugorhatóan. Játék közben a kőtáblák és szilánkok mondatai jelennek meg a kép alján, forrásmegjelöléssel.
+
+**A történet időrendben, szigetenként egy lépés:** 1. órásmester voltál, és elvitték a találmányodat a háborúba; 2. megépítetted a nagy órát; 3. elkéstél a városod csatájából, ezért visszatekerted a napot, újra és újra; 4. a visszatekerésekből lettek az időfalók, és emberek tűntek el; 5. megnyerted a háborút, hazamentél, de nem bírtad el, amit tettél: megállítottad az időt, és elfelejtettél mindent; 6. a táblákat te írtad magadnak, most legyőzöd azt, aki nem engedi tovább az időt. A cél az első táblán is ott van: menj el a nagy óráig, és indítsd el újra.
 
 1. **Intró:** zuhanás a megállt időben, eltörik az óriásóra, ébredés a szirmok között.
 2. **Öt emlékjelenet** a legyőzött emlékek után: a parancs, a győzelem, a tombolás, a rettegés, és ami utána maradt.
 3. **Tükörtorony:** a tükörképed kilép és megmutatja a háborút, majd te magad vésed fel az első szigeten olvasott üzenetet.
 4. **Három befejezés:** kilépsz, maradsz, vagy összetöröd az Óraszívet. Mindegyiknek két változata van aszerint, hogy sok vagy kevés hurkot használtál.
-5. **Zárókép:** lehull a csuklya, alatta az öreg arcod, aki a fejét csóválja. Újra hullani kezdenek a szirmok.
-6. **Titkos befejezés** mind a 25 szilánkkal (lásd a 9. pontot).
+5. **Titkos befejezés** mind a 25 szilánkkal (lásd a 9. pontot).
 
 ## 6. Újrajátszás
 
 - **Szigetválasztó:** bármelyik elért szigetre visszamehetsz, a megtanult képességeiddel. Látszik, hol hány szilánk van meg.
 - **Gyakorlóhely:** bábuk, falfutás, magas perem, gyorsan töltődő varázserő. Sorban végigvezet a fogásokon, és a szünet menüből bármelyik ismert ellenfelet odahívhatod. A mentésedhez nem nyúl.
+- **Gyakorlósarok:** a 2. szigettől minden sziget elején áll egy bábu. Mellette a frissen kapott képességeket lehet kipróbálni, gyorsan töltődő varázserővel. Új ellenfélfajta első felbukkanásakor pár másodpercre lelassul az idő.
 - **Kopott szürke** alapköpeny, dísz nélkül.
 - **Elefántcsont:** egy emlék legyőzése sebzés nélkül.
 - **Smaragd-kék:** mind a 25 szilánk.
@@ -231,6 +235,7 @@ Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, leb
 - **Zene:** minden szigetnek két saját dallama, kísérő hangszere, basszusa és dobja van, és a hős dallama mindegyikben visszatér. Egy kör 2–4 perc, nem 78 másodperc. Az őrzők sántító (3+3+2) ütemre, közös témára harcolnak. A főellenség a sziget dallamát lassítva énekli.
 - **Irány és távolság:** ami a világban szól, onnan szól, ahol van: oldalra kerül, távolodva halkul és tompul, a hátad mögött fátyolosabb. A figyelmeztetések és a kapuk messziről is hallatszanak. A saját mozdulataid és a visszajelzések mindig középen szólnak.
 - **Saját hang:** a hat főellenségnek, a hat őrzőnek és a gépeknek külön ébredése és figyelmeztetése van. Hallani az ingák suhanását, a kerekek kattogását, és a felvillanó kő három kattanással jelzi, hogy eltűnik.
+- **Megjelenés:** a főellenségek és őrzők ébredése belégzés, mély ütés, rézfúvós akkord és gong, a saját hangjukkal a végén; a kép az ütésre rázkódik. Mérés: `node tools/entry.cjs`.
 - **Környezet:** madarak, racsnik, távoli ágyúk, széllökések, tücskök, csillagok. Füvön, homokon, kövön és fémen más a lépés.
 - **Átmenetek:** minden dal külön csatornán szól, váltáskor a régi elúszik, az új tisztán indul. Betöltés és jelenetváltás előtt előbb bezárul a kép és elhalkul a zene. Háttérbe tett lapnál a hang elhalkul, nem elvágódik.
 - Mérés: `node tools/sound.cjs` (néma hang, hangerő, irány, vágás, terhelés). `change`: zeneváltások kattanás és kihagyás nélkül.
@@ -249,6 +254,7 @@ Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, leb
 - **Teljesítménymérő:** F3, vagy Beállítások → Kép és teljesítmény. Képfrissítés, felbontás, a leglassabb pillanatok helye. Egy gombbal másolható; a játék semmit nem küld el.
 - **Hibatűrés:** egyszeri hiba egy képbe kerül. Tartós hibánál a legutóbbi ellenőrzőponttól lehet folytatni, ha az sem segít, újratöltést kínál. Ha a videokártya elmegy, a játék megáll és magától visszatér. A mentésből két példány van, és betöltés előtt minden értéket ellenőriz.
 - **Memória:** ugyanazt a szigetet újra bejárva nem nő semmi. Mindez egyben: `node tools/faults.cjs error|gpu|save|leak|meter`.
+- **Ami tömörnek látszik, azon meg lehet állni:** `node tools/solid.cjs all`. A harc körüli szabályok (klónok eltűnése, gyakorlósarok, befejezések): `node tools/after.cjs`.
 - Ha lassul a gép, lépésenként egyszerűsít: felbontás, felhők és árnyék, fű, végül egyenletes 30 kép. 120 Hz-es kijelzőn is csak 60 képet rajzol, hogy ne melegedjen. Minden látványprogram betöltéskor fordul le, harc közben egy sem (`node tools/shaders.cjs 4`).
 
 **Építési sorrend**
@@ -273,7 +279,7 @@ Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, leb
 
 ## 9. Két döntés, amire rákérdezek
 
-1. **Titkos befejezés.** Azt kérted, hogy a hurok sose érjen véget, korábban viszont titkos befejezést is választottál. Javaslat: a három befejezés végén az öreg mindig a fejét csóválja, és **egyedül a titkosban** nem. Ott egyszer mégis véget ér.
+1. **Titkos befejezés.** Azt kérted, hogy a hurok sose érjen véget, korábban viszont titkos befejezést is választottál. Csak a titkosban ér mégis véget. (Az öreg arc a csuklya alatt kikerült a játékból: a vándor végig csuklyás marad.)
 2. **Az életerő nem tekeredik vissza** a hurokkal (1. pont). Ha visszatekeredne, sebezhetetlenné tehetnéd magad.
 
 Ha nem írsz mást, mindkettőt a javaslat szerint építem meg.

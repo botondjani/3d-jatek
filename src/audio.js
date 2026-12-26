@@ -1,8 +1,8 @@
 // Everything heard in the game is synthesised here: music box, pads, ticking, effects.
 import { SONG, CALM, MUSIC, mtof } from './music.js';
-import { VOICE } from './voices.js';
+import { VOICE, entry } from './voices.js';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-const FLAT = { win: 1, check: 1, cancel: 1, heal: 1, shard: 1, ok: 1, ui: 1, joint: 1, hurt: 1, death: 1, dodge: 1, shift: 1, rise: 1 }; // news for you, not things that happen somewhere
+const FLAT = { win: 1, check: 1, cancel: 1, heal: 1, shard: 1, ok: 1, ui: 1, joint: 1, hurt: 1, death: 1, dodge: 1, shift: 1, rise: 1, entry: 1 }; // news for you, not things that happen somewhere
 const KEEP = { warn: .5, roar: .6, bell: .45, plate: .5, gate: .45, blast: .3 }; // never too far to be heard: you act on these
 // what each island sounds like when nothing happens: [least, most seconds of silence, sounds, how near, how far]
 const AMB = { dawn: [2, 6, ['bird', 'bird', 'bird', 'drip'], 10, 26], noon: [2.5, 7, ['ratchet', 'bird', 'clank', 'ratchet'], 12, 28], amber: [4, 9, ['cannon', 'flag', 'flag', 'cannon'], 16, 34], storm: [3, 7, ['gust', 'gust', 'drip'], 8, 20], dusk: [2, 5, ['cricket', 'cricket', 'lamp'], 8, 20], night: [2.5, 6, ['star', 'star', 'bigtock'], 8, 24] }, BREEZE = { storm: .034, amber: .018, night: .007, dusk: .008 };
@@ -37,9 +37,14 @@ export class Audio {
     const q = Math.max(d, 3.5), side = (-dx * e.fz + dz * e.fx) / q, back = clamp(-(dx * e.fx + dz * e.fz) / q), g = c.createGain(), b = c.createBiquadFilter(), p = c.createStereoPanner?.(); g.gain.value = k * (1 - back * .15); b.type = 'lowpass'; b.Q.value = .3; b.frequency.value = Math.max(700, 17000 * Math.min(1, k * 1.5) * (1 - back * .72)); g.connect(b); if (p) { p.pan.value = clamp(side * .85, -1, 1); b.connect(p).connect(this.sg); } else b.connect(this.sg); return { g, k };
   }
   saw(f, t, d, v, cut, rev = this.fx ? this.rs : null) { const c = this.c, b = c.createBiquadFilter(), g = c.createGain(); b.type = 'lowpass'; b.Q.value = 4; b.frequency.setValueAtTime(cut * 2.4, t); b.frequency.exponentialRampToValueAtTime(cut, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d); for (const x of [-8, 8]) { const s = c.createOscillator(); s.type = 'sawtooth'; s.frequency.value = f; s.detune.value = x; s.connect(b); s.start(t); s.stop(t + d + .03); } b.connect(g); g.connect(this.fx ? this.bus ?? this.sg : this.mg); if (rev) g.connect(rev); }
+  duck(d) { const t = this.c.currentTime; for (const g of [this.mg, this.rm]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(.16, t, .05); g.gain.setTargetAtTime(1, t + d, .5); } } // the music makes room
+  brass(f, t, d, v, top) { // low horns: the lips open late, the note swells into place and rasps
+    const c = this.c, b = c.createBiquadFilter(), g = c.createGain(), x = c.createWaveShaper(), n = 129, w = new Float32Array(n); for (let i = 0; i < n; i++) w[i] = Math.tanh((i / 64 - 1) * 2.6); x.curve = w; b.type = 'lowpass'; b.Q.value = 1.6; b.frequency.setValueAtTime(90, t); b.frequency.exponentialRampToValueAtTime(top, t + .16); b.frequency.exponentialRampToValueAtTime(top * .42, t + d * .5); b.frequency.exponentialRampToValueAtTime(80, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .05); g.gain.setTargetAtTime(v * .7, t + .3, .3); g.gain.setTargetAtTime(0, t + d * .5, d * .14);
+    for (const q of [-13, 0, 11]) { const s = c.createOscillator(), m = c.createGain(); s.type = 'sawtooth'; s.detune.value = q; s.frequency.setValueAtTime(f * .944, t); s.frequency.exponentialRampToValueAtTime(f, t + .13); m.gain.value = .4; s.connect(m).connect(x); s.start(t); s.stop(t + d + .1); } x.connect(b).connect(g); g.connect(this.bus ?? this.sg); if (this.rs) g.connect(this.rs);
+  }
   sfx(n, p = 1, s = this.src) {
     const c = this.c; if (!c || c.state !== 'running') return; const q = s && !FLAT[n] ? this.place(s, KEEP[n]) : null; if (q === 0) return; const now = c.currentTime, was = this.last[n]; if (q && was <= now && now - was < .03) return; this.last[n] = now; // five at once are one
-    this.fx = 1; this.bus = q ? q.g : null; this.bk = q ? Math.sqrt(q.k) : 1; try { const T = (o) => this.tone({ t: now, ...o }), N = (o) => this.noise({ t: now, ...o }), W = s && VOICE[s.vo ?? s.kind], V = W?.[n]; if (V && q) q.g.gain.value *= W[n[0]] ?? 1; if (V) V(this, now, T, N, p); else this.make(n, p, now, T, N); } finally { this.fx = 0; this.bus = null; this.bk = 1; }
+    this.fx = 1; this.bus = q ? q.g : null; this.bk = q ? Math.sqrt(q.k) : 1; try { const T = (o) => this.tone({ t: now, ...o }), N = (o) => this.noise({ t: now, ...o }), W = s && VOICE[s.vo ?? s.kind], V = W?.[n]; if (V && q) q.g.gain.value *= W[n[0]] ?? 1; if (n === 'entry') entry(this, now, s.vo, SONG[this.song]?.r ?? 62); else if (V) V(this, now, T, N, p); else this.make(n, p, now, T, N); } finally { this.fx = 0; this.bus = null; this.bk = 1; }
   }
   make(n, p, t, T, N) {
     const R = .94 + Math.random() * .12, rr = Math.random;

@@ -13,14 +13,14 @@ export class Keeper extends Foe {
   hurt(o) { if (this.awake) super.hurt(o); }
   focus() { return this.dead ? null : this; }
   all() { return [this]; }
-  start(G) { G.mid = this; for (const f of this.all()) { f.awake = true; f.set('rest'); f.show(0); } this.begin?.(G); G.audio.sfx('roar', this.voice ?? 1.2); G.cam.shake = .4; G.input.rumble(300, .4); G.fx.ring(this.x, this.y + .2, this.z, this.hc, { r: 7, d: .6 }); G.onkeeper?.(this); }
+  start(G) { G.mid = this; for (const f of this.all()) { f.awake = true; f.set('rest'); f.show(0); } this.begin?.(G); G.audio.sfx('entry', 1, this); G.beat = { t: .3, fn: () => { G.cam.shake = .5; G.input.rumble(300, .5); G.fx.ring(this.x, this.y + .2, this.z, this.hc, { r: 8, d: .6 }); } }; G.onkeeper?.(this); }
   sleep() { for (const f of this.all()) f.awake = false; this.L.gd?.userData.set(1); }
   life() { return clamp(this.hp / this.max); }
   tick(dt, G) { super.tick(dt, G); if (this.awake) this.L.gd?.userData.set(this.life()); if (this.hp <= 0 && !this.dead && !this.fin) this.end(G); }
   onhit() { const n = this.cuts?.filter((c) => this.hp / this.max <= c).length ?? 0; if (n > this.phase && this.hp > 0) { const G = this.G; this.phase = n; G.audio.sfx('roar', (this.voice ?? 1.2) * 1.2); G.cam.shake = Math.max(G.cam.shake, .5); for (const [r, d] of [[5, .4], [9, .7]]) G.fx.ring(this.x, this.arena.y + .2, this.z, this.hc, { r, d }); this.onphase?.(G); } }
   hurtBy(a, d = 1) { return a.isClone ? this.G.hurtClone(a, d) : this.G.hurtPlayer(d, this.x, this.z); }
   end(G) {
-    this.fin = true; G.hz = []; G.shots = []; for (const f of [...G.foes]) if (f.temp && !f.dead) f.die(); for (const f of this.all()) if (!f.dead) f.die(); G.mid = null; G.cancelAnchor(false); G.lat.gd = 1; this.L.gd?.userData.set(0); G.audio.sfx('blast'); G.audio.sfx('win'); G.eng.fx.flash = .5; G.eng.fx.flashC.set(0xffffff); G.cam.shake = .7; G.fx.star(this.x, this.y + this.cy, this.z, this.hc, 9, .28); G.fx.burst(this.x, this.y + 2, this.z, 70, this.hc, { v: 12, s: .13, l: 1.2, g: -4 }); G.fx.gears(this.x, this.y + 2, this.z, 24); for (const [r, d] of [[6, .5], [12, .9]]) G.fx.ring(this.x, this.arena.y + .2, this.z, this.hc, { r, d }); G.closeBoss(this, 1.2, { a0: .6, turn: -.3, r0: 2.2, r1: 2.8 }); G.slowmo(.8, .45); G.heal(9); G.mana(3); if (G.abil.still) G.p.ul = 1; G.onkeeperend?.(this);
+    this.fin = true; G.hz = []; G.shots = []; for (const f of [...G.foes]) if (f.temp && !f.dead) f.die(); for (const f of this.all()) if (!f.dead) f.die(); G.mid = null; G.cancelAnchor(false); G.part = 1; G.lat.gd = 1; this.L.gd?.userData.set(0); G.audio.sfx('blast'); G.audio.sfx('win'); G.eng.fx.flash = .5; G.eng.fx.flashC.set(0xffffff); G.cam.shake = .7; G.fx.star(this.x, this.y + this.cy, this.z, this.hc, 9, .28); G.fx.burst(this.x, this.y + 2, this.z, 70, this.hc, { v: 12, s: .13, l: 1.2, g: -4 }); G.fx.gears(this.x, this.y + 2, this.z, 24); for (const [r, d] of [[6, .5], [12, .9]]) G.fx.ring(this.x, this.arena.y + .2, this.z, this.hc, { r, d }); G.closeBoss(this, 1.2, { a0: .6, turn: -.3, r0: 2.2, r1: 2.8 }); G.slowmo(.8, .45); G.heal(9); G.mana(3); if (G.abil.still) G.p.ul = 1; G.onkeeperend?.(this);
   }
 }
 Object.assign(Keeper.prototype, { tele: Boss.prototype.tele, fan: Boss.prototype.fan });
