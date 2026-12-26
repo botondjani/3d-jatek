@@ -30,7 +30,7 @@ function parts(cloth, tunic) {
   });
 }
 const wgeo = (k) => once('w' + k, () => A.weapon(k).children[0].geometry);
-export const REACH = { sword: 2.5, dual: 2.1, scythe: 3.2 };
+export const REACH = { sword: 2.5, dual: 2.3, scythe: 3.2 };
 let bodyMat, metMat, darkMat; const mats = () => { bodyMat ??= A.mat({ rim: .55, side: 2 }); metMat ??= A.mat({ rim: 1, metalness: .55, roughness: .35 }); darkMat ??= new THREE.MeshBasicMaterial({ color: 0x07060c }); };
 
 const P0 = { arx: .25, ary: 0, arz: -.28, er: .35, wr: 2.35, alx: .05, aly: 0, alz: .2, el: .3, wl: 2.35, lr: .06, ll: -.08, kr: 0, kl: .05, tx: 0, ty: 0, tz: 0, hx: 0, hy: 0, y: 0, rx: 0, rz: 0 };
@@ -45,7 +45,7 @@ export class Rig {
     const cg = new THREE.BufferGeometry(), arr = this.ca = new Float32Array((NU + 1) * (NV + 1) * 3), cc = [], c0 = C(cp.col[0]), c1 = C(cp.col[1]), r = rng(4), t = C(0); for (const v of TOPO.v) { t.copy(c0).lerp(c1, clamp(v * .9 + (r() - .5) * .12)); cc.push(t.r, t.g, t.b); }
     cg.setAttribute('position', new THREE.BufferAttribute(arr, 3).setUsage(THREE.DynamicDrawUsage)); cg.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); cg.setAttribute('aV', new THREE.Float32BufferAttribute(TOPO.v, 1)); cg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(arr.length).fill(.577), 3)); cg.setIndex(TOPO.idx);
     this.hem = { c: { value: C(cp.trim ?? 0xcfd6e4) }, k: { value: cp.trim ? hemK : .16 } }; this.trim = !!cp.trim; this.capeM = ghost ? M : A.mat({ rim: .55, side: 2, hem: this.hem }); this.capeG = j(0, -.72, 0, this.tor); this.cape = mk(cg, this.capeG, this.capeM); this.cp = { wx: 0, wy: 0, wz: .2, wave: .04, spread: 1, torn: .4, ph: 0 };
-    this.arc = A.slashArc(this.col, { r: 1, w: .32, k: 2 }); this.arc.material = this.arc.material.clone(); this.arc.material.uniforms = { c: { value: C(this.col).multiplyScalar(ghost ? 1.5 : 2.1) }, h: { value: 0 }, dirn: { value: 1 } }; this.arc.material.fragmentShader = 'varying vec2 u; uniform vec3 c; uniform float h,dirn; void main(){ float x=dirn>0.?u.x:1.-u.x; float tr=smoothstep(h-.62,h,x)*step(x,h); float a=pow(1.-u.y,1.6)*tr; if(a<.01) discard; gl_FragColor=vec4(c*(.5+pow(1.-u.y,6.)*1.5),a); }'; this.arc.visible = false; this.arc.frustumCulled = false; g.add(this.arc);
+    this.arc = A.slashArc(this.col, { r: 1, w: .32, k: 2 }); this.arc.material = this.arc.material.clone(); this.arc.material.uniforms = { c: { value: C(this.col).multiplyScalar(ghost ? 1.5 : 2.1) }, h: { value: 0 }, dirn: { value: 1 } }; this.arc.material.fragmentShader = 'varying vec2 u; uniform vec3 c; uniform float h,dirn; void main(){ float x=dirn>0.?u.x:1.-u.x; float tr=smoothstep(h-.62,h,x)*step(x,h); float a=pow(1.-u.y,1.6)*tr; if(a<.01) discard; gl_FragColor=vec4(c*(.5+pow(1.-u.y,6.)*1.5),a); }'; this.arc.userData.nf = true; this.arc.visible = false; this.arc.frustumCulled = false; g.add(this.arc);
     this.setWeapon(weapon); this.tick({ a: 'idle' }, .016, V(0, 0, 0));
   }
   setWeapon(k) { this.weapon = k; for (const h of [this.Hr, this.Hl]) h.clear(); const put = (w, h) => { const o = new THREE.Mesh(wgeo(w), this.ghost ? this.M : metMat); o.castShadow = !this.ghost; h.add(o); }; if (k === 'dual') { put('minute', this.Hr); put('hour', this.Hl); } else if (k) put(k, this.Hr); }
