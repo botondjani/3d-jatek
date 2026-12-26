@@ -54,12 +54,12 @@ export function mat(o = {}) {
 export function ghostMat(color, k = 1) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: true, side: THREE.DoubleSide,
-    uniforms: { ...U, uC: { value: C(color) }, uK: { value: k }, uFogMul: { value: 1 } },
+    uniforms: { ...U, uC: { value: C(color) }, uK: { value: k }, uA: { value: 1 }, uFogMul: { value: 1 } },
     vertexShader: `varying vec3 vWP,vV; void main(){ vec4 w=modelMatrix*vec4(position,1.); vWP=w.xyz; vec4 mv=viewMatrix*w; vV=mv.xyz; gl_Position=projectionMatrix*mv; }`,
-    fragmentShader: `${FOG_FN} uniform vec3 uC; uniform float uK,uTime; varying vec3 vV;
+    fragmentShader: `${FOG_FN} uniform vec3 uC; uniform float uK,uA,uTime; varying vec3 vV;
       void main(){ vec3 n=normalize(cross(dFdx(vV),dFdy(vV))); float f=1.-abs(dot(n,normalize(vV)));
       float l=.5+.5*dot(n,normalize((viewMatrix*vec4(uSun,0.)).xyz));
-      float scan=.85+.15*sin(vWP.y*34.-uTime*6.); vec3 c=uC*(.22+.45*l+1.7*pow(f,2.2))*scan*uK; gl_FragColor=vec4(c,.42+.5*pow(f,1.5)); }`,
+      float scan=.85+.15*sin(vWP.y*34.-uTime*6.); vec3 c=uC*(.22+.45*l+1.7*pow(f,2.2))*scan*uK; gl_FragColor=vec4(c,(.42+.5*pow(f,1.5))*uA); }`,
   });
 }
 export const glow = (c, k = 3) => { const m = new THREE.MeshBasicMaterial({ color: C(c).multiplyScalar(k), side: THREE.DoubleSide }); return m; };
