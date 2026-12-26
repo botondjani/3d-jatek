@@ -29,12 +29,9 @@ Szabályok, amelyek ebből következnek:
 | Ütés | ○ vagy R2 | bal egérgomb |
 | Villanás | □ | Shift |
 | Horgony, visszaugrás | △ | E |
-| Helycsere klónnal | R1 | Q |
-| Klón felrobbantása | L1 | F |
+| Klónparancs: koppintva helycsere, nyomva tartva választókerék | R1 | Q |
 | Varázslat: koppintva időnyíl, nyomva tartva nagy varázslat | L2 | jobb egérgomb |
-| Közös csapás a klónokkal | R3 | C |
-| Klón megállítása, indítása | fel nyíl | R |
-| Legrégebbi klón törlése | le nyíl | X |
+| Parancs azonnal: robbantás, közös csapás, megállítás, elengedés | bal, jobb, fel, le nyíl | F, C, R, X |
 | Szünet, jelenet átugrása | Options, ✕ nyomva tartva | Esc, Szóköz nyomva tartva |
 
 Rezgés találatkor, földet éréskor és huroknál. A gombjelek mindig ahhoz igazodnak, amit épp használsz.
@@ -67,6 +64,9 @@ Mindegyiken három út vezet ugyanoda: ügyességi, harcos és klónos. Az 1–5
 - **Tökéletes kitérés:** ha az utolsó pillanatban villansz át egy ütésen, egy másodpercre lelassul körülötted az idő, varázserőt kapsz, és a következő ütésed nagyobbat sebez.
 - **Megtántorodás:** elég ütés után a főellenség kibillen. Cserébe több az életereje, és sűrűbben támad.
 - A Rozsdaőr a 2. szigettől pajzzsal is rohamoz, a 3.-tól néha kétszer üt.
+- **Az első főellenség lecke:** két félkör zárja körbe, az egyiket te nyitod, a másikat a klónod. A játék lépésenként mutatja a közös ütést.
+- Ha egy főellenségnél többször elbuksz, minden bukás után kicsit nagyobbat sebzel.
+- A tippek addig térnek vissza, amíg a fogás egyszer nem sikerül.
 - Vér nincs: az ellenfelek szikrákra és fogaskerekekre hullanak.
 
 ### Időmágia
@@ -82,6 +82,8 @@ Három rekesznyi varázserő, balra lent látszik. Lassan magától is telik, de
 ### Amit a hurkokkal még lehet
 
 - **A klón a varázslataidat, az átvágást és a lecsapást is megismétli**, ingyen, de gyengébb varázslattal.
+- **Klónparancs:** egy gomb mindenre. Koppintva helycsere, nyomva tartva szinte megáll az idő, és a jobb karral vagy az egérrel választasz: fel megállítás, jobbra közös csapás, le elengedés, balra robbantás.
+- **Jelölés:** ha több klónod van, nyíl mutatja, melyikre hat a parancs. Mindig arra, amelyik közel van, és amerre nézel.
 - **Közös csapás** (2. szigettől, 1 varázserő): minden klón a célodra ront, és egyszerre sújt le.
 - **Klón megállítása** (4. szigettől): a klón ott marad, ahol épp van. Lapot tart lenyomva, lépcsőnek vagy csalinak is jó.
 - **Helycsere-vágás:** a kettőtök között húzódó szál elvágja, ami az útjában áll.

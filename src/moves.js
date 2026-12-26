@@ -4,6 +4,7 @@ import { REACH, CLONE } from './hero.js';
 import { WP } from './game.js';
 const { V, clamp, lerp, smooth } = A; const PI = Math.PI, TAU = PI * 2, wrap = (a) => { a = (a + PI) % TAU; return (a < 0 ? a + TAU : a) - PI; };
 const SAND = 0xffd890, ICE = 0x9fdcff, VOID = 0xb890ff; export const MANA = 3;
+let pin; const pinM = {}; export const marker = (ci) => { pin ??= new A.THREE.ConeGeometry(.17, .32, 4).rotateX(PI); const M = pinM[ci] ??= A.glow(CLONE[ci], 2.6); M.depthTest = false; M.transparent = true; const m = new A.THREE.Mesh(pin, M); m.renderOrder = 6; m.visible = false; return m; };
 const col = (s, c) => s.isClone ? CLONE[s.ci] : c, sid = (s) => s.isClone ? s.id : 'p';
 
 export const MOVES = {
@@ -57,6 +58,20 @@ export const MOVES = {
     const p = this.p; p.pdCd = 1.2; p.ctrT = 1.9; this.dream = 1.05; this.mana(1); this.audio.sfx('dodge'); this.input.rumble(120, .2, .7); this.cam.kick = 7; this.image(0xffffff); this.fx.ring(p.x, p.y + 1, p.z, 0xcfefff, { r: 5, d: .6, w: .04, k: 1.4 }); this.fx.star(p.x, p.y + 1.1, p.z, 0xcfefff, 3.4, .16); this.ev?.('dodge');
   },
   // ---------- orders to the clones ----------
+  // one button: a tap swaps, holding it opens a wheel in near-still time. The other stick or the mouse chooses, so you can keep moving
+  stepWheel(dt) {
+    const I = this.input, p = this.p, W = this.wheel; if (I.hit('cmd') && p.lock <= 0 && !this.hold) { this.wheel = { t: 0, x: 0, y: 0, sel: null, lost: 0, open: false }; return; } if (!W) return; W.t += dt; if (W.flash) { if (W.t > W.flash) this.wheel = null; return; } if (p.hurtT > 0 || p.hp <= 0) { this.wheel = null; return; }
+    if (!I.held('cmd')) { this.wheel = null; if (W.open) { if (W.sel) this.order(W.sel); } else if (this.abil.swap) { if (!this.swap()) this.audio.sfx('cancel'); } else if (this.clones.length || this.rec) this.wheel = { t: 0, flash: .9, open: true }; return; }
+    if (!W.open && W.t > .18 && (this.clones.length || this.rec)) { W.open = true; this.audio.sfx('tock'); } if (!W.open) return;
+    if (I.pad) { const { x, y } = I.rs; if (Math.hypot(x, y) > .5) { W.x = x; W.y = y; W.lost = 0; } else if ((W.lost += dt) > .3) W.x = W.y = 0; } else { W.x += I.lk.x; W.y += I.lk.y; const l = Math.hypot(W.x, W.y); if (l > .16) { W.x *= .16 / l; W.y *= .16 / l; } }
+    const s = Math.hypot(W.x, W.y) < .07 ? null : Math.abs(W.x) > Math.abs(W.y) ? W.x > 0 ? 'call' : 'blast' : W.y < 0 ? 'halt' : 'drop'; if (s !== W.sel) { W.sel = s; if (s) this.audio.sfx('ui'); }
+  },
+  can(a) { return a === 'drop' ? !!this.rec || this.clones.length > 0 : !!this.abil[a] && !!this.pickClone() && (a !== 'call' || this.p.mp >= .999); },
+  order(a) { this.wheel = null; if (!this.can(a)) { this.audio.sfx('cancel'); if (a === 'call' && this.abil.call && this.p.mp < 1) this.ui?.noMana?.(); return false; } return a === 'call' ? this.rally() : a === 'drop' ? this.release() : this[a](); },
+  release() { if (this.rec) { this.cancelAnchor(); return true; } this.dropClone(this.pickClone() ?? this.clones[0]); this.audio.sfx('cancel'); this.ev?.('drop'); return true; },
+  showPick() { // an arrow over the clone the next order goes to
+    const n = this.clones.filter((k) => !k.dead).length, W = this.wheel?.open ? this.wheel : null, b = this.pickClone(); for (const k of this.clones) { k.mk.visible = !k.dead && !k.call && (n > 1 || !!W) && (k === b || W?.sel === 'call'); k.mk.position.y = 2.3 + Math.sin(this.real * 5) * .07; k.mk.rotation.y = this.real * 2; k.mk.scale.setScalar(W ? 1.2 : 1); }
+  },
   halt() { const k = this.pickClone(); if (!k || !this.abil.halt || k.call) return false; k.halt = !k.halt; if (k.halt) k.hp = 5; this.audio.sfx(k.halt ? 'tock' : 'tick'); this.audio.sfx('halt', k.halt ? 1 : 1.5); this.fx.ring(k.x, k.y + .1, k.z, k.halt ? SAND : CLONE[k.ci], { r: 2.2 }); this.fx.column(k.x, k.y, k.z, k.halt ? SAND : CLONE[k.ci], 14); this.ev?.('halt'); return true; },
   rally() { // all of you, one target, one moment
     const p = this.p, K = this.clones.filter((k) => !k.dead && !k.gone && !k.call); if (!this.abil.call || !K.length) return false; const f = this.aim(p, 20, PI); if (!f) { this.audio.sfx('cancel'); return false; } if (!this.spend(1)) return false; const a0 = Math.atan2(p.x - f.x, p.z - f.z); K.forEach((k, i) => { k.call = { t: 0, to: f.id, a: a0 + (i + 1) * TAU / (K.length + 1), x: k.x, y: k.y, z: k.z, did: 0 }; k.inv = 1; this.fx.column(k.x, k.y, k.z, CLONE[k.ci], 10); }); this.audio.sfx('call'); this.input.rumble(160, .4); const d = Math.hypot(f.x - p.x, f.z - p.z) - f.r; if (d < REACH[this.weapon] + 1.6 && p.gr) { p.atk = null; p.yaw = a0 + PI; this.attack(p.yaw); } this.ev?.('call'); return true;
