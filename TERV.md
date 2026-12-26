@@ -48,7 +48,7 @@ Mindegyiken három út vezet ugyanoda: ügyességi, harcos és klónos. Az 1–5
 | 2. Fogaskerekek | dél | Mozgó platformok, súlyok, lökhető tárgyak | **Büszkeség:** elölről sebezhetetlen, el kell terelni | Falfutás |
 | 3. Aréna | késő délután | Rozsdaőrök hullámai, közös csapás, falfutó gyűrű | **Harag:** egyre gyorsul, a dühét kell ellene fordítani | Siklás |
 | 4. Viharsziget | lila vihar | Felszálló szél, omló hidak, Időfalók | **Félelem:** a klónjaidra vadászik, a sötétből támad | Robbanásugrás |
-| 5. Tükörtorony | alkony | Minden képesség együtt, Visszhangok, a felismerés | **Bűntudat:** minden ütésedet visszaadja, a türelem győzi le | Időrobbanás |
+| 5. Tükörtorony | alkony | Minden képesség együtt, Visszhangok, a felismerés | **Bűntudat:** minden ütésedet visszaadja, a türelem győzi le | Időtörés |
 | 6. Óraszív | csillagos éj | A végső csata | **Te magad:** a fiatal (gyors), a dühös (erős) és a megtört (hurkoló) éned | – |
 
 **Szabad fizika:** kapcsolót, hidat, súlyt klón, ellenfél és tárgy is működtet.
