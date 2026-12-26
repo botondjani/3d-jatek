@@ -165,7 +165,13 @@ A jelenetekben csak kép és zene van, fekete mozisávokkal, átugorhatóan. Sz�
 
 ## 7. Hang
 
-Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, lebegő dallam ketyegéssel, szigetenként más hangszínnel, harcban sűrűbb rétegekkel.
+Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, lebegő dallam ketyegéssel, harcban sűrűbb rétegekkel.
+
+- **Zene:** minden szigetnek két saját dallama, kísérő hangszere, basszusa és dobja van, és a hős dallama mindegyikben visszatér. Egy kör 2–4 perc, nem 78 másodperc. Az őrzők sántító (3+3+2) ütemre, közös témára harcolnak. A főellenség a sziget dallamát lassítva énekli.
+- **Irány és távolság:** ami a világban szól, onnan szól, ahol van: oldalra kerül, távolodva halkul és tompul, a hátad mögött fátyolosabb. A figyelmeztetések és a kapuk messziről is hallatszanak. A saját mozdulataid és a visszajelzések mindig középen szólnak.
+- **Saját hang:** a hat főellenségnek, a hat őrzőnek és a gépeknek külön ébredése és figyelmeztetése van. Hallani az ingák suhanását, a kerekek kattogását, és a felvillanó kő három kattanással jelzi, hogy eltűnik.
+- **Környezet:** madarak, racsnik, távoli ágyúk, széllökések, tücskök, csillagok. Füvön, homokon, kövön és fémen más a lépés.
+- Mérés: `node tools/sound.cjs` (néma hang, hangerő, irány, vágás, terhelés).
 
 ## 8. Technika és ellenőrzés
 

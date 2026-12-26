@@ -8,7 +8,7 @@ const { THREE, V, C, lerp, clamp, smooth, at, merge, mesh, paint, box, cyl, gear
 const met = (o) => A.mat({ rim: .9, metalness: .5, roughness: .4, ...o }), lit = (g, c, k = 3) => { const m = new THREE.Mesh(g, A.glow(c, k)); m.userData.nf = true; return m; }, flat = (P) => merge(P.map((q) => { const n = q.index ? q.toNonIndexed() : q; n.deleteAttribute('uv'); return n; }));
 
 export class Keeper extends Foe {
-  constructor(G, ar, L, o) { super(G, ar.x, ar.y, ar.z, { boss: true, see: 0, mass: 9, r: 1.1, h: 3, cy: 1.5, vh: 2.2, phase: 0, kind: 'keeper', ...o }); this.arena = ar; this.L = L; this.hc = o.hc ?? 0xff8a4a; this.vel = V(0, 0, 0); }
+  constructor(G, ar, L, o) { super(G, ar.x, ar.y, ar.z, { boss: true, see: 0, mass: 9, r: 1.1, h: 3, cy: 1.5, vh: 2.2, phase: 0, kind: 'keeper', vo: 'k' + L.n, ...o }); this.arena = ar; this.L = L; this.hc = o.hc ?? 0xff8a4a; this.vel = V(0, 0, 0); }
   hurt(o) { if (this.awake) super.hurt(o); }
   focus() { return this.dead ? null : this; }
   all() { return [this]; }
@@ -36,7 +36,7 @@ class Pendulum extends Keeper {
   guard(o) { return this.open() ? 1.15 : o.blast ? .8 : .15; }
   ai(dt, G) {
     if (this.st === 'go') { if (this.t >= .62) { this.set('rest'); this.m.k = 0; G.audio.sfx('tock'); if (this.phase) this.tele({ k: 'disc', r: 2.8, delay: .5, wave: 7.5 + this.phase * 2, shake: .3 }); } return; }
-    if (this.t > this.wait() - .75 && !this.m.k) { this.m.k = 1; this.m.n = (this.m.n ?? 0) + 1; this.m.d0 = this.dy; if (this.m.n % 5 === 0 || this.m.tn) { this.dy += .9; this.m.tn = 0; } const f = this.end2(-this.s); this.tele({ k: 'line', yaw: Math.atan2(f.x - this.x, f.z - this.z), r: Math.hypot(f.x - this.x, f.z - this.z) / 2 + .6, w: 1.7, delay: .9, life: .4, dust: 0, snd: 'dash' }); G.audio.sfx('warn', .7); } if (this.t >= this.wait()) { this.s = -this.s; this.set('go'); }
+    if (this.t > this.wait() - .75 && !this.m.k) { this.m.k = 1; this.m.n = (this.m.n ?? 0) + 1; this.m.d0 = this.dy; if (this.m.n % 5 === 0 || this.m.tn) { this.dy += .9; this.m.tn = 0; } const f = this.end2(-this.s); this.tele({ k: 'line', yaw: Math.atan2(f.x - this.x, f.z - this.z), r: Math.hypot(f.x - this.x, f.z - this.z) / 2 + .6, w: 1.7, delay: .9, life: .4, dust: 0, snd: 'dash' }); G.audio.sfx('warn', .7); } if (this.t >= this.wait()) { this.s = -this.s; this.set('go'); G.audio.sfx('whoosh', .7); }
   }
   onphase() { this.m.tn = 1; }
   tick(dt, G) { super.tick(dt, G); if (!this.dead) { this.place(); this.show(0); } }
@@ -53,7 +53,7 @@ class Top extends Keeper {
   spin() { return this.awake && this.st === 'spin' && this.t > .7; }
   guard(o) { return this.st === 'tired' ? 1.4 : o.blast ? 1 : Math.hypot(o.x - this.x, o.z - this.z) < R0 + .4 ? 1.1 : .25; }
   ai(dt, G) {
-    const a = this.target() ?? G.p, ph = this.phase; if (this.st === 'rest') { if (this.t > .8) this.set('spin'); return; }
+    const a = this.target() ?? G.p, ph = this.phase, q = this.st === 'burst' ? .13 : .26; if (this.st !== 'tired' && Math.floor(this.t / q) !== Math.floor((this.t - dt) / q)) G.audio.sfx('spin', this.st === 'burst' ? 1.6 : 1); if (this.st === 'rest') { if (this.t > .8) this.set('spin'); return; }
     if (this.st === 'spin') { this.yaw = turn(this.yaw, this.dirTo(a), dt * 1.6); if (this.dist(a) > 1.6) { this.wx = Math.sin(this.yaw) * (2.3 + ph); this.wz = Math.cos(this.yaw) * (2.3 + ph); } if (this.t > .7) for (const q of G.actors()) { const d = this.dist(q); if (d > R0 && d < R1 && Math.abs(q.y - this.y) < 1.15) this.hurtBy(q); } if (ph && Math.floor(this.t / 1.7) !== Math.floor((this.t - dt) / 1.7) && this.t > 1.5) this.fan(6, TAU, 6); if (this.t > (ph ? 7.5 : 6)) { this.set('burst'); this.tele({ k: 'disc', r: R0 + .3, delay: 1, life: .16, shake: .4, wave: 9 }); G.audio.sfx('warn', .8); } return; }
     if (this.st === 'burst') { if (this.t > 1.15) this.set('tired'); return; } if (this.t > (ph ? 1.9 : 2.5)) this.set('spin');
   }
@@ -67,7 +67,7 @@ class Shields extends Keeper {
   gap(o) { return Math.abs(wrap(Math.atan2(o.x - this.x, o.z - this.z) - this.ga)); }
   guard(o) { return this.gap(o) < .74 ? 1.35 : o.blast ? .45 : 0; }
   ai(dt, G) {
-    const a = this.target() ?? G.p, T = this.phase ? 2.6 : 3.2; this.ga += dt * (this.phase ? 5.8 : 4.8); if (this.t < T) return; this.set('rest'); const k = this.m.k = ((this.m.k ?? -1) + 1) % 3; if (k === 0) { G.audio.sfx('warn', .9); const y = this.dirTo(a); for (let i = 0; i < 4; i++) this.tele({ k: 'line', yaw: y + i * PI / 2, w: 1, r: this.arena.R / 2 + .5, delay: 1, shake: .15 }); if (this.phase) for (let i = 0; i < 4; i++) this.tele({ k: 'line', yaw: y + PI / 4 + i * PI / 2, w: 1, r: this.arena.R / 2 + .5, delay: 1.75, shake: .15 }); } else if (k === 1) this.fan(this.phase ? 14 : 10, TAU, 6); else for (const q of [a, { x: a.x + 3, z: a.z + 2 }, { x: a.x - 3, z: a.z + 1 }]) this.tele({ k: 'disc', r: 2, delay: 1.05, shake: .2 }, q);
+    const a = this.target() ?? G.p, T = this.phase ? 2.6 : 3.2; { const k = Math.floor(this.ga); this.ga += dt * (this.phase ? 5.8 : 4.8); if (Math.floor(this.ga) !== k) G.audio.sfx('cog', k % 6 ? .7 : .45); } if (this.t < T) return; this.set('rest'); const k = this.m.k = ((this.m.k ?? -1) + 1) % 3; if (k === 0) { G.audio.sfx('warn', .9); const y = this.dirTo(a); for (let i = 0; i < 4; i++) this.tele({ k: 'line', yaw: y + i * PI / 2, w: 1, r: this.arena.R / 2 + .5, delay: 1, shake: .15 }); if (this.phase) for (let i = 0; i < 4; i++) this.tele({ k: 'line', yaw: y + PI / 4 + i * PI / 2, w: 1, r: this.arena.R / 2 + .5, delay: 1.75, shake: .15 }); } else if (k === 1) this.fan(this.phase ? 14 : 10, TAU, 6); else for (const q of [a, { x: a.x + 3, z: a.z + 2 }, { x: a.x - 3, z: a.z + 1 }]) this.tele({ k: 'disc', r: 2, delay: 1.05, shake: .2 }, q);
   }
   tick(dt, G) { super.tick(dt, G); if (!this.dead) { this.x = this.hx; this.z = this.hz; } }
   pose(dt) { this.sh.rotation.y = this.ga - this.yaw; const s = 1 + Math.sin(this.G.real * 5) * .07; this.co.scale.set(s, s, s); this.co.rotation.y = this.G.real; }
@@ -88,12 +88,12 @@ class Bird extends Keeper {
     if (this.st === 'down') { this.fy = ar.y; this.y += (ar.y - this.y) * Math.min(1, dt * 9); if (this.t > (this.phase ? 1.8 : 2.4)) { this.oa = Math.atan2(this.x - ar.x, this.z - ar.z); this.set('orbit'); G.fx.ring(this.x, ar.y + .2, this.z, this.hc, { r: 5, d: .5 }); } }
   }
   aim(a) { const ar = this.arena; let y = this.dirTo(a); const L = ar.R * 1.5, ex = this.x + Math.sin(y) * L, ez = this.z + Math.cos(y) * L, l = Math.hypot(ex - ar.x, ez - ar.z), m = ar.R - 2.4, k = l > m ? m / l : 1; this.m.tx = ar.x + (ex - ar.x) * k; this.m.tz = ar.z + (ez - ar.z) * k; y = Math.atan2(this.m.tx - this.x, this.m.tz - this.z); this.yaw = y; this.set('aim'); this.tele({ k: 'line', yaw: y, r: Math.hypot(this.m.tx - this.x, this.m.tz - this.z) / 2 + .8, w: 1.6, delay: 1.2, life: .42, dust: 0, snd: 'dash' }); this.G.audio.sfx('warn', 1.3); }
-  pose(dt) { const s = this.st, d = s === 'down', v = s === 'dive' ? 0 : d ? 5 : 4.2; this.ph += (dt ?? 0) * v; const f = s === 'dive' ? -.95 : s === 'aim' ? .75 : d ? -.35 + Math.sin(this.ph * 2) * .12 : this.awake ? Math.sin(this.ph) * .6 : -1.05; this.W.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * f; w.rotation.y = s === 'dive' ? (i ? 1 : -1) * .6 : 0; }); this.b.rotation.x = s === 'dive' ? .45 : s === 'aim' ? -.4 : d ? .2 : 0; this.b.rotation.z = d ? Math.sin(this.ph) * .1 : 0; this.b.position.y = this.awake && !d ? Math.sin(this.ph) * -.15 : -.25; }
+  pose(dt) { const s = this.st, d = s === 'down', v = s === 'dive' ? 0 : d ? 5 : 4.2; { const k = Math.floor(this.ph / TAU); this.ph += (dt ?? 0) * v; if (this.awake && Math.floor(this.ph / TAU) !== k) this.G.audio.sfx('flap', d ? 1.5 : 1); } const f = s === 'dive' ? -.95 : s === 'aim' ? .75 : d ? -.35 + Math.sin(this.ph * 2) * .12 : this.awake ? Math.sin(this.ph) * .6 : -1.05; this.W.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * f; w.rotation.y = s === 'dive' ? (i ? 1 : -1) * .6 : 0; }); this.b.rotation.x = s === 'dive' ? .45 : s === 'aim' ? -.4 : d ? .2 : 0; this.b.rotation.z = d ? Math.sin(this.ph) * .1 : 0; this.b.position.y = this.awake && !d ? Math.sin(this.ph) * -.15 : -.25; }
 }
 
 // ---------- V. three of the same face. Only one of them casts a shadow ----------
 class Image extends Foe {
-  constructor(G, x, y, z, o) { super(G, x, y, z, { hp: 1, r: .8, h: 2.6, cy: 1.4, vh: 1.6, see: 60, fly: true, temp: true, kind: 'image', ...o }); this.fy = y; this.rig = new Rig({ cape: 'white', weapon: 'sword', eye: 0xdff0ff, shadow: false }); this.rig.g.scale.setScalar(1.45); this.g.add(this.rig.g); this.vel = V(0, 0, 0); this.awake = true; }
+  constructor(G, x, y, z, o) { super(G, x, y, z, { hp: 1, r: .8, h: 2.6, cy: 1.4, vh: 1.6, see: 60, fly: true, temp: true, kind: 'image', vo: 'k4', ...o }); this.fy = y; this.rig = new Rig({ cape: 'white', weapon: 'sword', eye: 0xdff0ff, shadow: false }); this.rig.g.scale.setScalar(1.45); this.g.add(this.rig.g); this.vel = V(0, 0, 0); this.awake = true; }
   guard(o) { return 0; }
   blocked(o) { this.pop(o.blast); }
   pop(quiet) { const G = this.G; if (this.dead) return; G.audio.sfx('shatter'); G.fx.burst(this.x, this.y + 1.5, this.z, 40, 0xbfe0ff, { v: 9, s: .12, l: .9 }); G.fx.star(this.x, this.y + 1.5, this.z, 0xcfe4ff, 5, .2); if (!quiet) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; G.shots.push({ x: this.x, y: this.y + 1, z: this.z, vx: Math.sin(a) * 6.5, vy: 0, vz: Math.cos(a) * 6.5, t: -.25, l: 2, own: this.id, home: .4, s: .26, c: 0xbfd8ff }); } else G.ev?.('unmask'); this.dead = true; this.dT = 0; this.show(0); }
@@ -110,7 +110,7 @@ class Mirrors extends Keeper {
   guard(o) { return this.st === 'mix' ? .3 : o.blast ? 1.2 : 1; }
   onhit(o, k) { super.onhit(o, k); if (this.st === 'walk') { this.stun = Math.max(this.stun, .18); if (this.m.h - this.hp > (this.phase ? 55 : 70)) this.m.go = 1; } }
   act(f, dt, G) { // the images and the real one move and strike alike
-    const a = this.target() ?? G.p, d = f.dist(a), y = f.dirTo(a); f.cd -= f === this ? 0 : dt; f.wx = f.wz = 0; if (f.hit > 0) { f.hit -= dt; f.an = { a: f.hit > .32 ? 'guard' : 'hit', at: 1 - Math.max(0, f.hit) / .32, ai: 0 }; return; } f.yaw = turn(f.yaw, y, dt * 5); if (d > 3) { f.wx = Math.sin(f.yaw) * (this.phase ? 3.6 : 2.9); f.wz = Math.cos(f.yaw) * (this.phase ? 3.6 : 2.9); f.an = { a: 'run', v: 2.4 }; } else { f.an = { a: 'guard' }; if (f.cd <= 0) { f.hit = 1.1; f.cd = 2.7 + (f.sl ?? 0) * .4; G.addHz({ k: 'sector', x: f.x, y: this.arena.y, z: f.z, yaw: f.yaw, half: 1, r: 3.9, delay: .85, life: .14, own: f.id, c: 0xbfd8ff, shake: .2 }); G.audio.sfx('warn', 1.4); } }
+    const a = this.target() ?? G.p, d = f.dist(a), y = f.dirTo(a); f.cd -= f === this ? 0 : dt; f.wx = f.wz = 0; if (f.hit > 0) { f.hit -= dt; f.an = { a: f.hit > .32 ? 'guard' : 'hit', at: 1 - Math.max(0, f.hit) / .32, ai: 0 }; return; } f.yaw = turn(f.yaw, y, dt * 5); if (d > 3) { f.wx = Math.sin(f.yaw) * (this.phase ? 3.6 : 2.9); f.wz = Math.cos(f.yaw) * (this.phase ? 3.6 : 2.9); f.an = { a: 'run', v: 2.4 }; } else { f.an = { a: 'guard' }; if (f.cd <= 0) { f.hit = 1.1; f.cd = 2.7 + (f.sl ?? 0) * .4; G.addHz({ k: 'sector', x: f.x, y: this.arena.y, z: f.z, yaw: f.yaw, half: 1, r: 3.9, delay: .85, life: .14, own: f.id, c: 0xbfd8ff, shake: .2 }); G.audio.sfx('warn', 1.4, f); } }
   }
   ai(dt, G) {
     const F = this.fakes(); if (this.st === 'mix') { const k = clamp(this.t / 1.5), q = (1 - smooth(0, 1, k)) * 7; for (const f of [this, ...F]) { const i = f === this ? this.sl : f.sl, a = i * TAU / 3 + this.w0 + q, r = lerp(1.2, 5, smooth(0, .5, k)); f.x = this.arena.x + Math.sin(a) * r; f.z = this.arena.z + Math.cos(a) * r; f.yaw = a + PI / 2; f.an = { a: 'run', v: 4 }; } if (k >= 1) this.set('walk'); return; }
@@ -131,7 +131,7 @@ class Heart extends Keeper {
   tick(dt, G) {
     if (this.dn > 0 && !this.dead) { const n = Math.ceil(this.dn * 2); this.dn -= dt; this.y += (this.arena.y - .5 - this.y) * Math.min(1, dt * 5); if (Math.ceil(this.dn * 2) !== n) G.fx.ring(this.x, this.arena.y + .12, this.z, this.hc, { r: .6 + this.dn * .35, d: .45, w: .08 }); if (this.dn <= 0) { this.dn = 0; this.hp = this.max * .55; this.cd = 1; G.audio.sfx('clone'); G.fx.column(this.x, this.arena.y, this.z, this.hc, 24); } this.show(dt); return; }
     if (this.hp <= 0 && !this.dead) { this.hp = 0; this.dn = LIE; this.fz = 0; this.stun = 0; G.hz = G.hz.filter((h) => h.own !== this.id || h.t >= h.delay); G.audio.sfx('break', .8); G.fx.gears(this.x, this.y + 1.5, this.z, 14); G.fx.star(this.x, this.y + 1.5, this.z, this.hc, 6, .2); G.cam.shake = Math.max(G.cam.shake, .4); if (this.all().every((f) => f.dn > 0)) this.one.end(G); this.show(dt); return; }
-    if (this.dead) { Foe.prototype.tick.call(this, dt, G); return; } super.tick(dt, G);
+    if (this.dead) { Foe.prototype.tick.call(this, dt, G); return; } super.tick(dt, G); if (this.awake) { const k = Math.floor(G.real / (.9 + this.i * .22)); if (k !== this.bt) G.audio.sfx('lub', .8 + this.i * .25); this.bt = k; }
   }
   end(G) { if (this.fin || this.one !== this) return; super.end(G); for (const f of this.all()) f.fin = true; }
   ai(dt, G) {
