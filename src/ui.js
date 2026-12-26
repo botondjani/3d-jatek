@@ -4,7 +4,7 @@ import { glyph } from './input.js';
 import { CLONE, CAPES } from './hero.js';
 const $ = (s) => document.querySelector(s), hex = (c) => '#' + c.toString(16).padStart(6, '0'); export const css = hex;
 export class UI {
-  constructor() { this.st = []; this.i = 0; this.el = {}; for (const k of ['bars', 'sub', 'hint', 'boss', 'toast', 'skip', 'menu', 'load', 'cl', 'mp', 'ul', 'lp', 'pw', 'pb']) this.el[k] = $('#' + k); this.sk = $('#sk'); this.skt = $('#skip span'); }
+  constructor() { this.st = []; this.i = 0; this.el = {}; for (const k of ['bars', 'sub', 'hint', 'boss', 'toast', 'skip', 'menu', 'load', 'cl', 'mp', 'ul', 'lp', 'pw', 'pb', 'hp', 'bb']) this.el[k] = $('#' + k); this.sk = $('#sk'); this.skt = $('#skip span'); }
   g(a) { return glyph(a, this.input?.pad, lang.hu); }
   sub(text, hold = 0) { if (text === this.sText && this.sOn) { this.sT = hold || this.sT; return; } this.sText = text; this.sOn = true; const n = text.split(' '); this.el.sub.innerHTML = n.map((w) => `<span>${w}</span>`).join(' '); this.el.sub.classList.add('on'); this.sW = [...this.el.sub.children]; this.sI = 0; this.sC = 0; this.sT = hold || 2 + n.length * .34; this.sMan = false; }
   subProg(k) { this.sMan = true; this.sT = 2; const n = Math.ceil(k * this.sW.length); this.sW.forEach((w, i) => w.classList.toggle('v', i < n)); }
@@ -23,6 +23,11 @@ export class UI {
   }
   power(n) { const e = this.el.pb; e.innerHTML = `<b>${t('power')}</b><i>×${n}</i>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   mana(v, on) { const e = this.el.mp; e.classList.toggle('on', on || v < 2.98); const k = Math.round(v * 40); if (k === this.mk) return; this.mk = k; [...e.children].forEach((c, i) => { const f = Math.max(0, Math.min(1, v - i)); c.style.setProperty('--f', f); c.classList.toggle('full', f > .995); }); }
+  life(n, max) { const k = n + '/' + max; if (k === this.hpk) return; const e = this.el.hp, was = e.childElementCount === max ? this.hpn : n; this.hpk = k; this.hpn = n; e.innerHTML = Array.from({ length: max }, (_, i) => `<svg viewBox="0 0 24 24" class="${i < n ? 'on' : i < was ? 'lost' : ''}"><path d="M12 21L2.5 11V6L7 3L12 6.5L17 3L21.5 6V11Z"/></svg>`).join(''); e.classList.toggle('low', n === 1); }
+  foe(b, name) { // whoever guards the island: how much of it is left, and where it will change. The Threefold Heart shows its three lives apart
+    const e = this.el.bb; e.classList.toggle('on', !!b); if (!b) { this.bbf = null; return; } const A = b.all?.() ?? [b]; if (this.bbf !== b) { this.bbf = b; this.bbk = []; e.firstChild.textContent = name; e.lastChild.innerHTML = A.map(() => `<i><u></u><u></u>${(b.cuts ?? []).map((c) => `<s style="left:${c * 100}%"></s>`).join('')}</i>`).join(''); }
+    A.forEach((f, i) => { const v = f.dead || f.dn > 0 ? 0 : Math.max(0, Math.ceil(f.hp / f.max * 200) / 200); if (v !== this.bbk[i]) { this.bbk[i] = v; e.lastChild.children[i].style.setProperty('--v', v); } });
+  }
   noMana() { const e = this.el.mp; e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); }
   ult(v, run, on) { const e = this.el.ul; e.classList.toggle('on', v >= 0 && (on || run || v >= 1)); const k = Math.round(v * 60) + (run ? 'r' : ''); if (k === this.uk) return; this.uk = k; e.style.setProperty('--v', Math.max(0, v)); e.classList.toggle('full', v >= 1); e.classList.toggle('run', run); }
   noUlt() { const e = this.el.ul; e.classList.add('on'); e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); }

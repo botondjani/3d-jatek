@@ -101,7 +101,7 @@ Az őrző szigetéről nyílik mindegyik. Kihagyhatók, a térkép zölddel jelz
 
 Mind a hatért az **Északi fény** köpeny jár. A szünet menü **Jutalmak** oldalán látszik, mi van már meg, és mi mit ad. Ugyanott lehet köpenyt cserélni.
 
-Ellenőrzés: `node tools/extra.cjs trial|alone|storm|garden|gifts|shell`.
+Ellenőrzés: `node tools/extra.cjs trial|alone|storm|garden|gifts|hud|shell`.
 
 **Homokszem:** elszalad előled. Mindegyik fél másodperccel hosszabb időtágulást ad.
 **Új pályaelemek:** ingák a pallón, óriáskerék, felvillanó lapok, ágyútűz.
@@ -117,7 +117,9 @@ Ellenőrzés: `node tools/extra.cjs trial|alone|storm|garden|gifts|shell`.
 - Az utazó indulásnál, fékezésnél és fordulásnál beledől, ébren lévő ellenfél közelében harci állást vesz fel. Az ellenfél arra tántorodik, amerre a penge ment.
 - **Erőcsapás:** amikor a klónod ütni készül melletted, gyűrű zárul az ellenfélre. Üss, amikor aranyra vált (a klón ütése előtt fél másodperccel már jó): odalendülsz, és közösen, nagyot csaptok. A közelben álló többi ellenfelet is megsebzi, és több klónnal erősebb. Két erőcsapás között legalább 4,5 másodperc telik el, addig gyűrű sem hív újra; cserébe egy-egy csapás nagyobbat üt.
 - Közös csapás: ha a klónoddal negyed másodpercen belül találod el ugyanazt az ellenfelet, nagyot sebez, és **gyógyít**.
-- A köpenyed az életerőd: szakad és halványul. Az utolsó életnél lüktet a kép széle, és elhalkul a zene.
+- **Szívek** mutatják az életed (gépen bal lent, telefonon bal fent). Vesztéskor felvillannak, az utolsó lüktet.
+- **Életcsík** a főellenségnek és az őrzőnek, fent középen, névvel. Rovátka jelzi, hol jön új fázis. A Hármas szívnek három külön csíkja van. Ellenőrzés: `node tools/extra.cjs hud`.
+- A köpenyed is jelzi az életerőd: szakad és halványul. Az utolsó életnél lüktet a kép széle, és elhalkul a zene.
 - Halálkor visszapörögsz az ellenőrzőpontra, a helyeden megfagyott árnyék marad.
 - **Átvágás:** villanás közben ütsz, és keresztülvágsz az ellenfélen. **Lecsapás:** esés közben ütsz, áttöri a pajzsot és feldobja a könnyebb ellenfeleket.
 - **Tökéletes kitérés:** ha az utolsó pillanatban villansz át egy ütésen, egy másodpercre lelassul körülötted az idő, varázserőt kapsz, és a következő ütésed nagyobbat sebez.
