@@ -11,7 +11,7 @@ export const turn = (a, b, m) => { const d = wrap(b - a); return a + clamp(d, -m
 export const WP = {
   sword: { d: [10, 10, 18], dur: [.3, .3, .46], at: .34, half: 1.2, lunge: 4.5 }, dual: { d: [6, 6, 6, 6, 13], dur: [.19, .19, .19, .19, .33], at: .36, half: 1.05, lunge: 4 }, scythe: { d: [20, 30], dur: [.54, .72], at: .4, half: 1.9, lunge: 3 },
 };
-const RUN = 6.4, JUMP = 9.4, GRAV = 23, BOUNCE = 13.2, DASH = 21, DASHT = .19; export const POW = .55, MAXREC = 20, ULT = 5;
+const RUN = 6.4, JUMP = 9.4, GRAV = 23, BOUNCE = 13.2, DASH = 21, DASHT = .19; export const POW = .55, POWREST = 4.5, MAXREC = 20, ULT = 5;
 // hp: your hearts, dmg: how hard you hit, w: how fast everyone else is, sync: how close together counts as 'at once'
 export const DIFF = [{ hp: 8, dmg: 1.35, w: .85, sync: .42 }, { hp: 5, dmg: 1, w: 1, sync: .3 }, { hp: 4, dmg: .85, w: 1.12, sync: .24 }];
 const clone = (o) => (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
@@ -95,7 +95,7 @@ export class Game {
     k.gT = (k.gT ?? 0) - dt; if (k.gT <= 0 && (l > .05 || k.s.a === 'hit')) { k.gT = .055; this.image(c, k.rig); }
   }
   shine(dt) { // the newest burns brightest, the older the fainter; each flares up as its next blow comes, so you can strike with it
-    const L = this.clones.filter((k) => !k.dead); L.forEach((k, i) => { const b = [1, .5, .24][L.length - 1 - i] ?? .24; let w = 9, last = -9; for (const e of k.rec.E) { if (e.t > k.t) { if (e.t - last > .5) w = e.q - k.q; break; } last = e.t; } const q = w < .55 ? 1 - w / .55 : 0; k.lit += (b - k.lit) * Math.min(1, dt * 6); const v = (k.lit + q * q * .8) * (k.rec.dur > 1.2 ? smooth(0, .18, k.rec.dur - k.t) : 1), U = k.rig.M.uniforms; U.uK.value = 1.25 * v; U.uA.value = .4 + .6 * Math.min(1, v); k.rig.dim = Math.min(1, v); k.rig.eyes.material.color.set(CLONE[k.ci]).multiplyScalar(3 * Math.max(.4, v)); k.mk.visible = q > 0 && this.foes.some((f) => f.awake && !f.dead && Math.hypot(f.x - k.x, f.z - k.z) < 9); k.mk.scale.setScalar(.45 + 1.7 * (1 - q)); });
+    const L = this.clones.filter((k) => !k.dead); L.forEach((k, i) => { const b = [1, .5, .24][L.length - 1 - i] ?? .24; let w = 9, last = -9; for (const e of k.rec.E) { if (e.t > k.t) { if (e.t - last > .5) w = e.q - k.q; break; } last = e.t; } const q = w < .55 ? 1 - w / .55 : 0; k.lit += (b - k.lit) * Math.min(1, dt * 6); const v = (k.lit + q * q * .8) * (k.rec.dur > 1.2 ? smooth(0, .18, k.rec.dur - k.t) : 1), U = k.rig.M.uniforms; U.uK.value = 1.25 * v; U.uA.value = .4 + .6 * Math.min(1, v); k.rig.dim = Math.min(1, v); k.rig.eyes.material.color.set(CLONE[k.ci]).multiplyScalar(3 * Math.max(.4, v)); k.mk.visible = q > 0 && !(this.pwCd > this.real + w) /* no call while the last one still rings */ && this.foes.some((f) => f.awake && !f.dead && Math.hypot(f.x - k.x, f.z - k.z) < 9); k.mk.scale.setScalar(.45 + 1.7 * (1 - q)); });
   }
   cloneAct(k, e) { this.poseClone(k, 0, true); if (e.k === 'hit') { this.strike(k, e.w, e.i, e.fin); this.audio.sfx('swing', e.w === 'scythe' ? 2 : 1); } else if (e.k === 'cut') { this.area(k, 1.5, WP[e.w].d.at(-1) * .8, { cut: 1, w: e.w }); this.audio.sfx('swing', 2); } else if (e.k === 'slam') this.slam(k, e.w); else this[e.k](k, e); }
   hurtClone(k, d, eat) { if (k.dead || k.inv > 0) return false; k.hp -= d; k.inv = .4; this.fx.burst(k.x, k.y + 1, k.z, 10, CLONE[k.ci]); if (eat) { k.gone = true; this.audio.sfx('break'); } else if (k.hp <= 0) { k.dead = true; this.audio.sfx('break', .6); this.fx.burst(k.x, k.y + 1, k.z, 22, CLONE[k.ci]); } return true; }

@@ -1,7 +1,7 @@
 // Controllers. Browsers list every device that calls itself one, also dead twins (Steam, DS4Windows), and not all of them speak the standard layout.
 // So: the one you touch is the one that counts, known odd layouts are translated, and any other can be taught button by button.
 // a source is a button number, or an axis past a limit: '5>0.2'
-const STD = { jump: [0], hit: [1, 7], dash: [2], loop: [3], ult: [4], blast: [5], magic: [6], pause: [9], cam: [11], mup: [12], mdown: [13], mleft: [14], mright: [15], back: [1], ax: [0, 1, 2, 3] };
+const STD = { jump: [0], hit: [1, 7], dash: [2], loop: [3], ult: [4], blast: [5], magic: [6], pause: [9], map: [8, 17], cam: [11], mup: [12], mdown: [13], mleft: [14], mright: [15], back: [1], ax: [0, 1, 2, 3] };
 const dp = { mup: ['7<-0.5'], mdown: ['7>0.5'], mleft: ['6<-0.5'], mright: ['6>0.5'] };
 const RAW = { ...STD, jump: [1], hit: [2, 7], dash: [0], back: [2], mup: [], mdown: [], mleft: [], mright: [], ax: [0, 1, 2, 5], hat: 9 }; // Sony and most plain USB pads as the cable speaks
 const LSONY = { ...STD, ...dp, dash: [3], loop: [2], cam: [12], ax: [0, 1, 3, 4] }, LXBOX = { ...STD, ...dp, hit: [1, '5>0.2'], magic: ['2>0.2'], pause: [7], cam: [10], ax: [0, 1, 3, 4] };

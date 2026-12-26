@@ -56,7 +56,7 @@ const M = {
 };
 
 export class Boss extends Foe {
-  constructor(G, ar, o) { super(G, ar.x, ar.y, ar.z - ar.R * .45, { boss: true, see: 0, mass: 9, r: 1.05, h: 3.6, cy: 1.9, vh: 2.2, rch: 5.2, phase: 0, si: 0, mv: 'wait', mt: 0, ...o }); this.arena = ar; this.y = ar.y; this.vel = V(0, 0, 0); this.kind = 'boss'; this.hc = o.hc ?? 0xff5a3a; }
+  constructor(G, ar, o) { super(G, ar.x, ar.y, ar.z - ar.R * .45, { boss: true, see: 0, mass: 9, r: 1.3, pr: 1.05, h: 3.6, cy: 1.9, vh: 2.2, rch: 5.2, phase: 0, si: 0, mv: 'wait', mt: 0, ...o }); this.arena = ar; this.y = ar.y; this.vel = V(0, 0, 0); this.kind = 'boss'; this.hc = o.hc ?? 0xff5a3a; }
   tele(o, at = this) { return this.G.addHz({ x: at.x, y: this.arena.y, z: at.z, c: this.hc, own: this.id, ...o }); }
   ahead(d) { return { x: this.x + Math.sin(this.yaw) * d, z: this.z + Math.cos(this.yaw) * d }; }
   inside(x, z, pad = 2.2) { const A = this.arena, dx = x - A.x, dz = z - A.z, l = Math.hypot(dx, dz), m = A.R - pad; return l > m ? { x: A.x + dx / l * m, z: A.z + dz / l * m } : { x, z }; }
@@ -107,20 +107,20 @@ export class Boss extends Foe {
 }
 
 class Command extends Boss { // I. order: resists one sword, breaks under two
-  constructor(G, ar) { super(G, ar, { vo: 'b0', hp: 980, voice: .8, hc: 0xffb45a, cuts: [.5], ws: 3.2, sp: .74, gap: .8 }); this.seq = [G.save?.hints.h_b0 ? ['sweep', 'stomp', 'slam', 'rain', 'kneel'] : ['sweep', 'kneel', 'stomp', 'kneel', 'rain', 'kneel'], ['leap', 'sweep', 'sweep2', 'quake', 'rain', 'stomp', 'kneel']]; const r = this.look({ cape: 'order', weapon: 'sword', eye: 0xffd890 }, 1.95); this.body(B.command(r)); this.heavy = 1; this.gait = 3.5;
+  constructor(G, ar) { super(G, ar, { vo: 'b0', hp: 980, r: 1.6, voice: .8, hc: 0xffb45a, cuts: [.5], ws: 3.2, sp: .74, gap: .8 }); this.seq = [G.save?.hints.h_b0 ? ['sweep', 'stomp', 'slam', 'rain', 'kneel'] : ['sweep', 'kneel', 'stomp', 'kneel', 'rain', 'kneel'], ['leap', 'sweep', 'sweep2', 'quake', 'rain', 'stomp', 'kneel']]; const r = this.look({ cape: 'order', weapon: 'sword', eye: 0xffd890 }, 1.95); this.body(B.command(r)); this.heavy = 1; this.gait = 3.5;
     this.own = { rain: (t) => { const k = beat(t, [0, .32, .64, .96, 1.28, 1.6]); return { a: 'guard', k, sp: 22, q: { arx: 1.05, ary: lerp(-.75, .75, k), arz: -.25, er: 1.15, wr: 1.2, alx: .5, alz: 1.1, el: .4, tx: lerp(-.2, .1, k), ty: lerp(-.45, .25, k), hx: -.25, hy: 0, lr: -.3, ll: .35, kl: .4, y: -.06 } }; } }; // it beats its own body, and time rains down
     this.lk = [0xffd890, 0x5fc8ff].map((c, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(1.95, .05, 5, 30, PI - .25), A.glow(c, .5)); m.rotation.set(PI / 2, 0, i * PI + .125); m.userData = { nf: true, c }; m.visible = false; this.g.add(m); return m; }); this._l = [0, 0]; } // the lock: one half answers to you, the other to your clone
   guard(o) { if (o.blast) return 1; if (o.src !== 'shot') this._l[o.src === 'p' ? 0 : 1] = 1; if (o.src !== 'p' && o.src !== 'shot') { this.m.open = 5; return 1; } return this.m.open > 0 || this.mv === 'kneel' && this.st === 'move' || o.shot ? 1 : .2 + (this.soft ?? 0); }
   mind(dt, G) { const o = this.m.open ?? 0; this.open = o > 0 || this.mv === 'kneel' && this.st === 'move'; if (this.mv === 'rain' && this.st === 'move' && this.stun <= 0 && this.beat > .85 && !(this._bl > G.real)) { this._bl = G.real + .2; this.m.toll = .15; G.audio.src = this; G.audio.sfx('bell', .55); G.fx.ring(this.x, this.y + 1.8, this.z, this.hc, { r: 3, d: .4, w: .05 }); } this.lk.forEach((m, i) => { const l = this._l[i] = Math.max(i && o > 0 ? .8 : 0, this._l[i] - dt * 1.1), s = 1 + l * .12 + (o > 0 ? .35 : 0); m.visible = this.awake && !this.dead; m.position.y = 1.5; m.scale.setScalar(s); m.material.color.set(m.userData.c).multiplyScalar(.35 + l * 2.6); }); if (o > 0) { this.m.open = o - dt; if (Math.random() < .4) G.fx.spawn({ x: this.x + (Math.random() - .5) * 2, y: this.y + Math.random() * 3.4, z: this.z + (Math.random() - .5) * 2, vy: 1.5, c: 0x8fe4ff, l: .6, s: .07 }); } }
 }
 class Pride extends Boss { // II. never lets you see its back
-  constructor(G, ar) { super(G, ar, { vo: 'b1', hp: 1440, voice: 1.3, hc: 0xffe070, cuts: [.55], ts: 5, keep: 4.4, orb: 3.6 }); this.seq = [['thrust', 'sweep', 'dance', 'volley', 'pose'], ['feathers', 'dance', 'sweep', 'sweep2', 'triple', 'crossf', 'pose']]; const r = this.look({ cape: 'gold', weapon: 'sword', eye: 0xffffff }, 2); this.body(B.pride(r)); this.gait = 8; }
+  constructor(G, ar) { super(G, ar, { vo: 'b1', hp: 1440, r: 1.2, voice: 1.3, hc: 0xffe070, cuts: [.55], ts: 5, keep: 4.4, orb: 3.6 }); this.seq = [['thrust', 'sweep', 'dance', 'volley', 'pose'], ['feathers', 'dance', 'sweep', 'sweep2', 'triple', 'crossf', 'pose']]; const r = this.look({ cape: 'gold', weapon: 'sword', eye: 0xffffff }, 2); this.body(B.pride(r)); this.gait = 8; }
   bias(a) { const l = this.hl.at(-1); return l && this.G.t - l.t < .6 && (a.isClone ? a.id : 'p') === l.s ? -8 : 0; } // turns to whoever dares
   guard(o) { if (o.blast) return 1.2; const a = Math.abs(wrap(Math.atan2(o.x - this.x, o.z - this.z) - this.yaw)); return this.stun > 0 ? 1.4 : a > 1.5 ? 1.35 : this.mv === 'pose' && this.st === 'move' ? .55 : 0; }
   blocked(o) { this.hl.push({ s: o.src, t: this.G.t }); if (this.st === 'walk' && this.dist(o) < 4.5) { this.mv = 'sweep2'; this.set('move'); this.m.f = 0; } this.G.ev?.('front'); }
 }
 class Wrath extends Boss { // III. keeps getting faster until it hits something harder than itself
-  constructor(G, ar, L) { super(G, ar, { vo: 'b2', hp: 1850, voice: .6, hc: 0xff6a20, cuts: [.6, .28], ts: 3.2, keep: 4.6, rch: 6 }); this.L = L; this.seq = [['charge', 'sweep', 'leap'], ['charge', 'wave', 'sweep', 'sweep2', 'charge', 'whirl'], ['charge', 'rift', 'leap', 'charge', 'whirl', 'sweep2', 'wave2']]; const r = this.look({ cape: 'ember', weapon: 'scythe', eye: 0xffb040 }, 2.1); this.body(B.wrath(r)); this.heavy = 1.3; this.gait = 4; this.sp = 1;
+  constructor(G, ar, L) { super(G, ar, { vo: 'b2', hp: 1850, r: 1.6, voice: .6, hc: 0xff6a20, cuts: [.6, .28], ts: 3.2, keep: 4.6, rch: 6 }); this.L = L; this.seq = [['charge', 'sweep', 'leap'], ['charge', 'wave', 'sweep', 'sweep2', 'charge', 'whirl'], ['charge', 'rift', 'leap', 'charge', 'whirl', 'sweep2', 'wave2']]; const r = this.look({ cape: 'ember', weapon: 'scythe', eye: 0xffb040 }, 2.1); this.body(B.wrath(r)); this.heavy = 1.3; this.gait = 4; this.sp = 1;
     this.own = { charge: (t) => { const p = Math.sin(t * 13); return t < .85 ? { a: 'guard', sp: 13, q: { arx: 1.2 + p * .25, ary: 0, arz: -.3, er: .3, wr: 2.6, alx: 1.1, aly: 0, alz: .35, el: .3, tx: 1.05, ty: 0, hx: -.75, hy: 0, lr: .1 + p * .55, kr: .7 - p * .5, ll: .35, kl: .75, y: -.2 } } : t < 1.5 ? { a: 'run', v: 8, k: 1, sp: 20, q: { tx: 1.22 + Math.sin(t * 21) * .08, rx: .1, hx: -.95, arx: 1.35 + Math.sin(t * 21) * .85, arz: -.2, er: .25, wr: 2.6, alx: 1.35 + Math.sin(t * 21 - 1.1) * .85, alz: .2, el: .25, y: -.12 + Math.abs(Math.sin(t * 10.5)) * .16 } } : { a: 'land', sp: 12 }; } }; } // it paws the ground, then comes horns first
   guard(o) { return o.blast ? 1.3 : this.stun > 0 ? 1.7 : .5; }
   mind(dt, G) {
@@ -129,7 +129,7 @@ class Wrath extends Boss { // III. keeps getting faster until it hits something 
   }
 }
 class Fear extends Boss { // IV. follows the smell of borrowed time
-  constructor(G, ar) { super(G, ar, { vo: 'b3', hp: 2340, voice: .5, hc: 0xc070ff, cuts: [.6, .3], ts: 3.6, keep: 6, ws: 5.2, orb: 4.2, gap: .7, h: 4.6, cy: 2.4, vh: 2.8, r: 1.5 }); this.seq = [['charge', 'ringfire', 'stalk', 'charge', 'rain'], ['charge', 'summon', 'leap', 'charge', 'stalk', 'crossf'], ['triple', 'stalk', 'charge', 'leap', 'ringfire', 'charge', 'summon', 'crossf']]; this.body(B.fear(this)); }
+  constructor(G, ar) { super(G, ar, { vo: 'b3', hp: 2340, voice: .5, hc: 0xc070ff, cuts: [.6, .3], ts: 3.6, keep: 6, ws: 5.2, orb: 4.2, gap: .7, h: 4.6, cy: 2.4, vh: 2.8, r: 2.6, pr: 1.5 }); this.seq = [['charge', 'ringfire', 'stalk', 'charge', 'rain'], ['charge', 'summon', 'leap', 'charge', 'stalk', 'crossf'], ['triple', 'stalk', 'charge', 'leap', 'ringfire', 'charge', 'summon', 'crossf']]; this.body(B.fear(this)); }
   bias(a) { return a.isClone ? -30 : 0; }
   guard(o) { return this.stun > 0 ? 1.5 : o.blast ? 1.2 : .4; }
   mind(dt, G) {
@@ -137,7 +137,7 @@ class Fear extends Boss { // IV. follows the smell of borrowed time
   }
 }
 class Guilt extends Boss { // V. gives back what it is given; can be outlasted without a single blow
-  constructor(G, ar) { super(G, ar, { vo: 'b4', hp: 2150, voice: 1.6, hc: 0xbfd8ff, cuts: [.5], ts: 3, keep: 7, ws: 2.6, orb: 2, gap: .9, pc: 0, wh: 0, wT: 6 }); this.seq = [['gaze', 'hands', 'kneel', 'mirror', 'crossf'], ['hands', 'mirror', 'clap', 'kneel', 'ringfire', 'gaze', 'clap']]; const r = this.look({ cape: 'white', weapon: null, eye: 0xbfe4ff }, 2.05); this.body(B.guilt(r)); this.gait = 2.5; this.halo = new THREE.Mesh(new THREE.TorusGeometry(1.95, .035, 5, 48), A.glow(0xdff0ff, 2.4)); this.halo.position.y = 2.1; this.halo.userData.nf = true; this.halo.visible = false; this.g.add(this.halo); this.rest = 'kneel'; }
+  constructor(G, ar) { super(G, ar, { vo: 'b4', hp: 2150, r: 1.6, voice: 1.6, hc: 0xbfd8ff, cuts: [.5], ts: 3, keep: 7, ws: 2.6, orb: 2, gap: .9, pc: 0, wh: 0, wT: 6 }); this.seq = [['gaze', 'hands', 'kneel', 'mirror', 'crossf'], ['hands', 'mirror', 'clap', 'kneel', 'ringfire', 'gaze', 'clap']]; const r = this.look({ cape: 'white', weapon: null, eye: 0xbfe4ff }, 2.05); this.body(B.guilt(r)); this.gait = 2.5; this.halo = new THREE.Mesh(new THREE.TorusGeometry(1.95, .035, 5, 48), A.glow(0xdff0ff, 2.4)); this.halo.position.y = 2.1; this.halo.userData.nf = true; this.halo.visible = false; this.g.add(this.halo); this.rest = 'kneel'; }
   load(s) { super.load(s); this.halo.visible = !!this.wh; }
   guard(o) { if (o.blast) return .8; return this.wh ? 0 : 1; }
   blocked(o) { const G = this.G; if (o.src === 'p') G.hurtPlayer(1, this.x, this.z, true); else { const k = G.clones.find((c) => c.id === o.src); if (k) G.hurtClone(k, 1); } G.ev?.('mirror'); }

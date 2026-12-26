@@ -34,6 +34,7 @@ Szabályok, amelyek ebből következnek:
 | A legújabb klón felrobbantása | R1 | Q vagy F |
 | Időtágulás | L1 | R |
 | Varázslat: koppintva időnyíl, nyomva tartva nagy varázslat | L2 | jobb egérgomb |
+| Térkép | Share vagy az érintőpad | M |
 | Szünet, jelenet átugrása | Options, ✕ nyomva tartva | Esc, Szóköz nyomva tartva |
 
 Rezgés találatkor, földet éréskor és huroknál. A gombjelek mindig ahhoz igazodnak, amit épp használsz.
@@ -97,7 +98,7 @@ Minden őrző teste a saját szabályát mutatja: az Ingaőr szeme csak akkor ny
 - Gyors, folyékony ütéssorok megállás nélkül: bármelyik ütésből azonnal villanhatsz vagy ugorhatsz.
 - **Csapások (`src/swings.js`):** minden fegyvernek négy földi ütéssora van, ezek váltják egymást, és van külön légi sora, villanásból vágása és lecsapása (átlós, felfelé, vízszintes, visszakezes, szúrás, pörgés, fejfölötti, szaltós). A kar a penge útját követi, a fénycsík a penge valódi nyoma. Minden csapás onnan indul, ahol az előző véget ért. A sebzés, az időzítés és a hatótáv nem függ tőlük. A klónok ugyanazt ismétlik.
 - Az utazó indulásnál, fékezésnél és fordulásnál beledől, ébren lévő ellenfél közelében harci állást vesz fel. Az ellenfél arra tántorodik, amerre a penge ment.
-- **Erőcsapás:** amikor a klónod ütni készül melletted, gyűrű zárul az ellenfélre. Üss, amikor aranyra vált (a klón ütése előtt fél másodperccel már jó): odalendülsz, és közösen, nagyot csaptok. A közelben álló többi ellenfelet is megsebzi, és több klónnal erősebb.
+- **Erőcsapás:** amikor a klónod ütni készül melletted, gyűrű zárul az ellenfélre. Üss, amikor aranyra vált (a klón ütése előtt fél másodperccel már jó): odalendülsz, és közösen, nagyot csaptok. A közelben álló többi ellenfelet is megsebzi, és több klónnal erősebb. Két erőcsapás között legalább 4,5 másodperc telik el, addig gyűrű sem hív újra; cserébe egy-egy csapás nagyobbat üt.
 - Közös csapás: ha a klónoddal negyed másodpercen belül találod el ugyanazt az ellenfelet, nagyot sebez, és **gyógyít**.
 - A köpenyed az életerőd: szakad és halványul. Az utolsó életnél lüktet a kép széle, és elhalkul a zene.
 - Halálkor visszapörögsz az ellenőrzőpontra, a helyeden megfagyott árnyék marad.
@@ -126,6 +127,15 @@ Minden őrző teste a saját szabályát mutatja: az Ingaőr szeme csak akkor ny
 | Káprázat (4. sziget) | csak egy ütemre ölt testet | kivárni, megfagyasztani, vagy időtágulás |
 | Visszhang (5. sziget) | a te mozdulataidat ismétli | becsapni |
 | Ikrek (5. sziget) | aki egyedül esik el, 4 mp múlva felkel | egyszerre legyőzni őket |
+
+### Útjelző és térkép
+
+Harcon kívül egy arany jel mutatja a következő állomást és a távolságát. Mindig a következő szigetre mutat az úton, a kép szélén nyíllá válik. A Beállítások → Kamera menüben kikapcsolható.
+A **térkép** (M, kontrolleren a Share vagy az érintőpad, telefonon a szünet menü) megmutatja, merre jártál már, merre nem, hol tartasz, és melyik szilánkot vagy homokszemet hagytad ki. A kihagyott dolgok csak akkor látszanak, ha már elmentél mellettük. A bejárt utat a mentés őrzi. Ellenőrzés: `node tools/guide.cjs way`.
+
+### Szilárd testek
+
+Az őrzők és a főellenfelek határa akkora, mint a látható testük: se besétálni, se bevillanni nem lehet beléjük, csak az átvágás megy át rajtuk. A nagy test az aréna széléről sosem lök le. Ellenőrzés: `node tools/guide.cjs solid`. A szigetváltást megoldott feladványokkal a `node tools/guide.cjs cross` ellenőrzi.
 
 ### Időtágulás
 

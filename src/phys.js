@@ -19,12 +19,12 @@ export class Phys {
   // b: {x,y,z,vx,vy,vz,r,h, gr, col}. Moves with collisions, carries with platforms.
   move(b, dt, { step = STEP, skip = null } = {}) {
     if (b.col && b.gr) { const c = b.col; if (!c.on) { b.col = null; } else { const s = Math.sin(c.dyaw), k = Math.cos(c.dyaw), x = b.x - (c.x - c.dx), z = b.z - (c.z - c.dz); b.x = c.x + x * k + z * s; b.z = c.z - x * s + z * k; b.y += c.dy; if (c.dyaw) b.yaw += c.dyaw; } }
-    const L = Math.hypot(b.vx, b.vz) * dt, n = Math.max(1, Math.ceil(L / .28)), h = dt / n; b.wall = null;
+    const r = b.r; if (b.pr) b.r = b.pr; /* a big body fits past things a little */ const L = Math.hypot(b.vx, b.vz) * dt, n = Math.max(1, Math.ceil(L / .28)), h = dt / n; b.wall = null;
     for (let i = 0; i < n; i++) { b.x += b.vx * h; b.z += b.vz * h; this.push(b, step, skip); }
     const oy = b.y, was = b.gr; b.y += b.vy * dt; b.gr = false;
     if (b.vy > 0) for (const c of this.cols) { if (!c.on || c.thin || c === skip) continue; const bot = c.y - c.hy; if (oy + b.h <= bot + .02 && b.y + b.h > bot && this.over(c, b.x, b.z, b.r * .6)) { b.y = bot - b.h; b.vy = Math.min(b.vy, 0); } }
     const g = this.ground(b.x, b.z, Math.max(oy, b.y) + (was ? step : .12), b.r * .55, skip); b.gy = g.y;
-    if (b.vy <= 0.01 && (b.y <= g.y + .001 || (was && b.y - g.y < step * .9))) { b.y = g.y; b.land = !was ? -b.vy : 0; b.vy = 0; b.gr = true; b.col = g.col; b.isle = g.isle; } else { if (b.vy <= 0 && b.y < g.y) b.y = g.y; b.land = 0; b.col = null; }
+    if (b.vy <= 0.01 && (b.y <= g.y + .001 || (was && b.y - g.y < step * .9))) { b.y = g.y; b.land = !was ? -b.vy : 0; b.vy = 0; b.gr = true; b.col = g.col; b.isle = g.isle; } else { if (b.vy <= 0 && b.y < g.y) b.y = g.y; b.land = 0; b.col = null; } b.r = r;
   }
   over(c, x, z, pad = 0) { const dx = x - c.x, dz = z - c.z; if (c.r) return dx * dx + dz * dz < (c.r + pad) ** 2; const s = Math.sin(c.yaw), k = Math.cos(c.yaw); return Math.abs(dx * k - dz * s) < c.hx + pad && Math.abs(dx * s + dz * k) < c.hz + pad; }
   push(b, step, skip) {

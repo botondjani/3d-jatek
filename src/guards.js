@@ -28,7 +28,7 @@ Object.assign(Keeper.prototype, { tele: Boss.prototype.tele, fan: Boss.prototype
 // ---------- I. a pendulum with a will. It only holds still where it turns, and it turns at both ends ----------
 class Pendulum extends Keeper {
   constructor(G, ar, L) {
-    super(G, ar, L, { hp: 270, r: 1.25, h: 3.2, cy: 1.7, fly: true, s: 1, dy: 0, cuts: [.66, .33], hc: 0xffc060, voice: .9 }); this.fy = this.y = ar.y; const b = this.b = new THREE.Group(); this.body = B.pendulum(b); this.halo = lit(at(new THREE.TorusGeometry(2, .05, 5, 40), 0, 1.7, 0), 0x8fe4ff, 2.6); b.add(this.halo); this.g.add(b);
+    super(G, ar, L, { hp: 270, r: 1.7, pr: 1.25, h: 3.2, cy: 1.7, fly: true, s: 1, dy: 0, cuts: [.66, .33], hc: 0xffc060, voice: .9 }); this.fy = this.y = ar.y; const b = this.b = new THREE.Group(); this.body = B.pendulum(b); this.halo = lit(at(new THREE.TorusGeometry(2, .05, 5, 40), 0, 1.7, 0), 0x8fe4ff, 2.6); b.add(this.halo); this.g.add(b);
     this.rod = mesh(cyl(.09, .09, 1, 6, 0x8a5a34), met()); this.rod.userData.nf = true; G.eng.scene.add(this.rod); L.wheel(...((q) => [q[0], q[1] + 17, q[2]])([ar.x - L.o[0], ar.y - L.o[1], ar.z - L.o[2]]), 2.6, 0, .3); this.place(); }
   end2(s = this.s, dy = this.dy) { const R = this.arena.R - 3.4; return { x: this.arena.x + Math.sin(dy) * R * s, z: this.arena.z + Math.cos(dy) * R * s }; }
   place() { const a = this.arena, R = a.R - 3.4; if (this.st !== 'go') { const e = this.end2(); this.x = e.x; this.z = e.z; } else { const k = smooth(0, 1, clamp(this.t / .62)), e = this.end2(-this.s, this.m.d0 ?? this.dy), f = this.end2(); this.x = lerp(e.x, f.x, k); this.z = lerp(e.z, f.z, k); } const q = Math.hypot(this.x - a.x, this.z - a.z) / R; this.y = this.fy = a.y + .25 + q * q * .8; }
@@ -50,7 +50,7 @@ class Pendulum extends Keeper {
 const R0 = 3.2, R1 = 4.7;
 class Top extends Keeper {
   constructor(G, ar, L) {
-    super(G, ar, L, { hp: 400, r: 1.1, h: 3.4, cy: 1.5, cuts: [.5], hc: 0xffe070, voice: 1.5, sp: 0 }); const b = this.b = new THREE.Group(); this.sw = new THREE.Group(); b.add(this.sw); this.body = B.dancer(b); this.bl = lit(merge([0, 1, 2, 3].flatMap((i) => { const a = i * PI / 2; return [at(new THREE.BoxGeometry(1.4, .1, .34), Math.sin(a) * 3.95, .95, Math.cos(a) * 3.95, 0, a + PI / 2)]; })), 0xff7a3a, 2.6); this.sw.add(this.bl); this.rg = lit(merge([new THREE.RingGeometry(R0, R0 + .09, 48), new THREE.RingGeometry(R1 - .09, R1, 48)]).rotateX(-PI / 2), 0xff7a3a, 1.8); this.rg.position.y = .09; this.g.add(b, this.rg); this.a = 0; }
+    super(G, ar, L, { hp: 400, r: 1.35, pr: 1.1, h: 3.4, cy: 1.5, cuts: [.5], hc: 0xffe070, voice: 1.5, sp: 0 }); const b = this.b = new THREE.Group(); this.sw = new THREE.Group(); b.add(this.sw); this.body = B.dancer(b); this.bl = lit(merge([0, 1, 2, 3].flatMap((i) => { const a = i * PI / 2; return [at(new THREE.BoxGeometry(1.4, .1, .34), Math.sin(a) * 3.95, .95, Math.cos(a) * 3.95, 0, a + PI / 2)]; })), 0xff7a3a, 2.6); this.sw.add(this.bl); this.rg = lit(merge([new THREE.RingGeometry(R0, R0 + .09, 48), new THREE.RingGeometry(R1 - .09, R1, 48)]).rotateX(-PI / 2), 0xff7a3a, 1.8); this.rg.position.y = .09; this.g.add(b, this.rg); this.a = 0; }
   spin() { return this.awake && this.st === 'spin' && this.t > .7; }
   guard(o) { return this.st === 'tired' ? 1.4 : o.blast ? 1 : Math.hypot(o.x - this.x, o.z - this.z) < R0 + .4 ? 1.1 : .25; }
   ai(dt, G) {
@@ -64,7 +64,7 @@ class Top extends Keeper {
 // ---------- III. shields that turn too fast for anyone who lives at the ordinary speed ----------
 class Shields extends Keeper {
   constructor(G, ar, L) {
-    super(G, ar, L, { hp: 270, r: 1.5, h: 3.6, cy: 1.7, fly: true, cuts: [.5], hc: 0xff8a4a, voice: .8, ga: 0 }); this.fy = this.y = ar.y; const b = this.b = new THREE.Group(); this.co = lit(at(A.jit(new THREE.IcosahedronGeometry(.62, 1), .06, 2), 0, 1.9, 0), 0xff7a3a, 2.4); this.co.userData.nf = false; b.add(this.co); this.g.add(b); this.sh = new THREE.Group(); this.body = B.bulwark(b, this.sh); this.g.add(this.sh); }
+    super(G, ar, L, { hp: 270, r: 2.3, pr: 1.5, h: 3.6, cy: 1.7, fly: true, cuts: [.5], hc: 0xff8a4a, voice: .8, ga: 0 }); this.fy = this.y = ar.y; const b = this.b = new THREE.Group(); this.co = lit(at(A.jit(new THREE.IcosahedronGeometry(.62, 1), .06, 2), 0, 1.9, 0), 0xff7a3a, 2.4); this.co.userData.nf = false; b.add(this.co); this.g.add(b); this.sh = new THREE.Group(); this.body = B.bulwark(b, this.sh); this.g.add(this.sh); }
   gap(o) { return Math.abs(wrap(Math.atan2(o.x - this.x, o.z - this.z) - this.ga)); }
   guard(o) { return this.gap(o) < .74 ? 1.35 : o.blast ? .45 : 0; }
   ai(dt, G) {
@@ -77,7 +77,7 @@ class Shields extends Keeper {
 // ---------- IV. a bird made of storm. Down here it is only a target when it has missed; up there, any time ----------
 class Bird extends Keeper {
   constructor(G, ar, L) {
-    super(G, ar, L, { hp: 360, r: 1.2, h: 2.4, cy: 1.2, vh: 2, fly: true, cuts: [.5], hc: 0xc890ff, voice: 1.7, oa: 0, ph: 0 }); this.fy = this.y = ar.y; this.hy = ar.y; const b = this.b = new THREE.Group(); this.body = B.hawk(b); this.g.add(b); }
+    super(G, ar, L, { hp: 360, r: 1.6, pr: 1.2, h: 2.4, cy: 1.2, vh: 2, fly: true, cuts: [.5], hc: 0xc890ff, voice: 1.7, oa: 0, ph: 0 }); this.fy = this.y = ar.y; this.hy = ar.y; const b = this.b = new THREE.Group(); this.body = B.hawk(b); this.g.add(b); }
   up() { return this.y > this.arena.y + 2.2; }
   guard(o) { return this.st === 'down' ? 1.35 : o.mag ? .7 : 1.1; }
   onhit(o, k) { super.onhit(o, k); if (this.up() && !o.mag && !o.soft && this.st !== 'down') { this.set('down'); this.t = -1.3; const G = this.G; G.audio.sfx('slam'); G.cam.shake = Math.max(G.cam.shake, .5); G.fx.star(this.x, this.y + 1, this.z, this.hc, 5, .2); G.ev?.('swat'); G.hz = G.hz.filter((h) => h.own !== this.id || h.t >= h.delay); } }
@@ -102,7 +102,7 @@ class Image extends Foe {
   ai() { } pose(dt) { this.rig.tick(this.an ?? { a: 'guard' }, dt || .016, this.vel); this.body(dt || 0, this, this.hit > 0 ? 1 : 0); } free() { this.rig.dispose(); }
 }
 class Mirrors extends Keeper {
-  constructor(G, ar, L) { super(G, ar, L, { hp: 420, r: .85, h: 2.6, cy: 1.4, vh: 1.6, fly: true, cuts: [.5], hc: 0xbfd8ff, voice: 1.8, sl: 0, w0: 0, n: 0 }); this.fy = ar.y; this.rig = new Rig({ cape: 'white', weapon: 'sword', eye: 0xdff0ff, shadow: true }); this.body = B.mirrored(this.rig, true); this.rig.g.scale.setScalar(1.45); this.g.add(this.rig.g); }
+  constructor(G, ar, L) { super(G, ar, L, { hp: 420, r: 1.2, pr: .85, h: 2.6, cy: 1.4, vh: 1.6, fly: true, cuts: [.5], hc: 0xbfd8ff, voice: 1.8, sl: 0, w0: 0, n: 0 }); this.fy = ar.y; this.rig = new Rig({ cape: 'white', weapon: 'sword', eye: 0xdff0ff, shadow: true }); this.body = B.mirrored(this.rig, true); this.rig.g.scale.setScalar(1.45); this.g.add(this.rig.g); }
   focus() { return null; }
   fakes() { return this.G.foes.filter((f) => f.kind === 'image' && !f.dead); }
   slot(i) { const a = i * TAU / 3 + this.w0; return [this.arena.x + Math.sin(a) * 5, this.arena.z + Math.cos(a) * 5]; }
@@ -124,7 +124,7 @@ class Mirrors extends Keeper {
 // ---------- VI. one heart in three pieces. They mend each other, so all three must lie still at once ----------
 const LIE = 8, KC = [0xff7a4a, 0x7fe0ff, 0xffd070];
 class Heart extends Keeper {
-  constructor(G, ar, L, i = 0, first = null) { super(G, ar, L, { hp: 135, r: 1, h: 2.6, cy: 1.5, vh: 2, fly: true, hc: KC[i], voice: .7 + i * .3, i, dn: 0, oa: i * TAU / 3 }); this.fy = ar.y + .4; this.one = first ?? this; if (!first) this.sib = [this]; else first.sib.push(this); this.x = ar.x + Math.sin(this.oa) * 5.5; this.z = ar.z + Math.cos(this.oa) * 5.5; this.hx = this.x; this.hz = this.z; this.y = this.fy; const b = this.b = new THREE.Group(); this.body = B.organ(b, i, KC[i]); this.g.add(b); this.ln = lit(new THREE.BoxGeometry(.06, .06, 1), 0xffd890, 2); this.ln.visible = false; this.ln.frustumCulled = false; G.eng.scene.add(this.ln); }
+  constructor(G, ar, L, i = 0, first = null) { super(G, ar, L, { hp: 135, r: 1.15, pr: 1, h: 2.6, cy: 1.5, vh: 2, fly: true, hc: KC[i], voice: .7 + i * .3, i, dn: 0, oa: i * TAU / 3 }); this.fy = ar.y + .4; this.one = first ?? this; if (!first) this.sib = [this]; else first.sib.push(this); this.x = ar.x + Math.sin(this.oa) * 5.5; this.z = ar.z + Math.cos(this.oa) * 5.5; this.hx = this.x; this.hz = this.z; this.y = this.fy; const b = this.b = new THREE.Group(); this.body = B.organ(b, i, KC[i]); this.g.add(b); this.ln = lit(new THREE.BoxGeometry(.06, .06, 1), 0xffd890, 2); this.ln.visible = false; this.ln.frustumCulled = false; G.eng.scene.add(this.ln); }
   all() { return this.one.sib; } focus() { return this.all().filter((f) => !(f.dn > 0)).sort((a, b) => a.dist(this.G.p) - b.dist(this.G.p))[0] ?? this; }
   life() { const A = this.all(); return A.reduce((s, f) => s + (f.dn > 0 ? 0 : f.hp), 0) / (this.max * A.length); }
   hurt(o) { if (!(this.dn > 0)) super.hurt(o); }
