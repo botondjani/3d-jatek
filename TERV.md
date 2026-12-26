@@ -67,8 +67,8 @@ Mindegyiken három út vezet ugyanoda: ügyességi, harcos és klónos. Az 1–5
 | 1. Ébredés | hajnal | Mozgás, ugrás, első klón: kapcsoló, klónról ugrás | **Parancs:** előre jelzett csapásokat vezényel, a klón időzítve megtöri | Villanás |
 | 2. Fogaskerekek | dél | Mozgó platformok, súlyok, lökhető tárgyak, Ketyegők | **Büszkeség:** elölről sebezhetetlen, el kell terelni | Falfutás |
 | 3. Aréna | késő délután | Rozsdaőrök hullámai, Harangőr, zárkapu, harangdallam | **Harag:** egyre gyorsul, a dühét kell ellene fordítani | Siklás |
-| 4. Viharsziget | lila vihar | Felszálló szél, omló hidak, Időfalók, Káprázat, fénysugár és tükrök | **Félelem:** a klónjaidra vadászik, a sötétből támad | Robbanásugrás |
-| 5. Tükörtorony | alkony | Minden képesség együtt, Visszhangok, Ikrek, óramutató, a felismerés | **Bűntudat:** minden ütésedet visszaadja, a türelem győzi le | Időtörés |
+| 4. Viharsziget | lila vihar | Felszálló szél, omló hidak, Időfalók, Káprázat, fénysugár és tükrök | **Félelem:** a klónjaidra vadászik, a sötétből támad. A végén sötétségbe burkolózik: két távoli lámpát egyszerre kell megütni, az egyiket a hurkod | Robbanásugrás |
+| 5. Tükörtorony | alkony | Minden képesség együtt, Visszhangok, Ikrek, óramutató, a felismerés | **Bűntudat:** minden ütésedet visszaadja, a türelem győzi le. A végén a gyűrűje magától már nem alszik ki, csak a közös csapás töri fel | Időtörés |
 | 6. Óraszív | csillagos éj | A végső csata | **Te magad:** a fiatal (gyors), a dühös (erős) és a megtört (hurkoló) éned | – |
 
 ### A szigetek második fele
@@ -82,9 +82,24 @@ Minden őrző teste a saját szabályát mutatja: az Ingaőr szeme csak akkor ny
 | 1 | Három óra, a megoldás egy falrajzon | Ingaőr | Csak az útja végén sebezhető |
 | 2 | Mérleg: a klónjaid súlya emel fel | Pörgettyű | Villanás a pengéin át, belül védtelen |
 | 3 | Egy harang, három kapu | Pajzskerék | A forgó résen át ütni, időtágulással könnyebb |
-| 4 | Repülés gyűrűkön át, időre | Viharmadár | Lecsapás után, vagy a szélből fentről |
-| 5 | Négy óra, a falrajz magasan van | Tükörőr | Csak az igazinak van árnyéka |
+| 4 | Menekülés: a vihar elnyeli mögötted az utat. A lassút bevárja, a gyorsat hajtja | Viharmadár | Lecsapás után, vagy a szélből fentről |
+| 5 | Négy óra, a falrajz magasan van, utána csendes kert: csata helyett három lámpa és három emlék | Tükörőr | Csak az igazinak van árnyéka |
 | 6 | Három zár, bármilyen sorrendben | Hármas szív | Mindhárom egyszerre feküdjön |
+
+### Mellékpróbák
+
+Az őrző szigetéről nyílik mindegyik. Kihagyhatók, a térkép zölddel jelzi őket. Az adott sziget összes klónja kell hozzájuk, és a jutalom végig megmarad.
+
+| Sziget | Próba | Jutalom |
+|---|---|---|
+| 1 | Két lap távol egymástól, a híd csak rövid ideig áll | **Forrás:** kétszer gyorsabban telik a varázserő |
+| 2 | Két híd egymás után, mindegyiket tartani kell | **Könnyű lépés:** gyorsabban villanhatsz újra |
+| 3 | Három lámpa egyetlen pillanatban | **Egy ütem:** erősebb erőcsapás |
+| 4 | Négy gyűrű, mindegyikben egyszerre | **Mennydörgés:** messzebb ér a robbantás |
+| 5 | Három híd, hárman maradnak | **Ötödik szék:** eggyel több élet |
+| 6 | Ketten állnak, ketten ütnek | **Hosszú emlék:** szívósabb klónok |
+
+Ellenőrzés: `node tools/extra.cjs trial|alone|storm|garden|shell`.
 
 **Homokszem:** elszalad előled. Mindegyik fél másodperccel hosszabb időtágulást ad.
 **Új pályaelemek:** ingák a pallón, óriáskerék, felvillanó lapok, ágyútűz.
