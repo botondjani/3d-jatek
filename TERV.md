@@ -31,6 +31,9 @@ Szabályok, amelyek ebből következnek:
 | Horgony, visszaugrás | △ | E |
 | Helycsere klónnal | R1 | Q |
 | Klón felrobbantása | L1 | F |
+| Varázslat: koppintva időnyíl, nyomva tartva nagy varázslat | L2 | jobb egérgomb |
+| Közös csapás a klónokkal | R3 | C |
+| Klón megállítása, indítása | fel nyíl | R |
 | Legrégebbi klón törlése | le nyíl | X |
 | Szünet, jelenet átugrása | Options, ✕ nyomva tartva | Esc, Szóköz nyomva tartva |
 
@@ -60,7 +63,28 @@ Mindegyiken három út vezet ugyanoda: ügyességi, harcos és klónos. Az 1–5
 - Közös csapás: ha a klónoddal negyed másodpercen belül találod el ugyanazt az ellenfelet, nagyot sebez, és **gyógyít**.
 - A köpenyed az életerőd: szakad és halványul. Az utolsó életnél lüktet a kép széle, és elhalkul a zene.
 - Halálkor visszapörögsz az ellenőrzőpontra, a helyeden megfagyott árnyék marad.
+- **Átvágás:** villanás közben ütsz, és keresztülvágsz az ellenfélen. **Lecsapás:** esés közben ütsz, áttöri a pajzsot és feldobja a könnyebb ellenfeleket.
+- **Tökéletes kitérés:** ha az utolsó pillanatban villansz át egy ütésen, egy másodpercre lelassul körülötted az idő, varázserőt kapsz, és a következő ütésed nagyobbat sebez.
+- **Megtántorodás:** elég ütés után a főellenség kibillen. Cserébe több az életereje, és sűrűbben támad.
+- A Rozsdaőr a 2. szigettől pajzzsal is rohamoz, a 3.-tól néha kétszer üt.
 - Vér nincs: az ellenfelek szikrákra és fogaskerekekre hullanak.
+
+### Időmágia
+
+Három rekesznyi varázserő, balra lent látszik. Lassan magától is telik, de főleg ütésből, közös csapásból és tökéletes kitérésből. Nem tekeredik vissza.
+
+| Varázslat | Hogyan | Ára | Mikortól |
+|---|---|---|---|
+| Időnyíl | koppintás | 1 | 1. sziget |
+| Időfagy: megfagyaszt mindent körülötted, a nagy ütés összetöri | nyomva tartás a földön | 2 | 3. sziget |
+| Időörvény: összehúzza az ellenfeleket, majd kirobban | nyomva tartás a levegőben | 2 | 5. sziget |
+
+### Amit a hurkokkal még lehet
+
+- **A klón a varázslataidat, az átvágást és a lecsapást is megismétli**, ingyen, de gyengébb varázslattal.
+- **Közös csapás** (2. szigettől, 1 varázserő): minden klón a célodra ront, és egyszerre sújt le.
+- **Klón megállítása** (4. szigettől): a klón ott marad, ahol épp van. Lapot tart lenyomva, lépcsőnek vagy csalinak is jó.
+- **Helycsere-vágás:** a kettőtök között húzódó szál elvágja, ami az útjában áll.
 
 ## 5. Történet és átvezető jelenetek
 
@@ -103,6 +127,7 @@ Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, leb
 **Akkor van kész, ha**
 - egy automata játékos az elejétől a végéig végig tudja vinni, mindhárom fegyverrel és mindhárom befejezéssel;
 - mindhárom út mind a hat szigeten bejárható, és sehol nem lehet beragadni;
+- minden varázslat, új ütés és klónparancs külön ellenőrizve működik (`tools/moves.cjs`), és a véletlenszerű gombnyomkodás sem töri el (`tools/fuzz.cjs`);
 - mind a négy klóntrükk és minden képesség külön ellenőrizve működik;
 - szimulált PS-kontrollerrel is minden elérhető;
 - mindkét nyelven minden szöveg elfér, és nincs hibaüzenet;
