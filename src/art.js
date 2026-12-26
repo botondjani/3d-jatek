@@ -13,7 +13,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const U = {
   uSun: { value: V(0, 1, 0) }, uFog: { value: C(0xffffff) }, uFogSun: { value: C(0xffffff) },
   uDen: { value: 0.004 }, uRim: { value: C(0xffffff) }, uSeaY: { value: -30 }, uTime: { value: 0 }, uWind: { value: 1 },
-  uHi: { value: C(0xffffff) }, uLo: { value: C(0x8888aa) }, uCam: { value: V(0, 0, 0) },
+  uHi: { value: C(0xffffff) }, uLo: { value: C(0x8888aa) }, uCam: { value: V(0, 0, 0) }, uPl: { value: V(0, -999, 0) },
 };
 const FOG_FN = `
 uniform vec3 uSun,uFog,uFogSun,uRim; uniform float uDen,uSeaY,uFogMul; varying vec3 vWP;
@@ -21,7 +21,7 @@ vec3 atmos(vec3 c){ vec3 d=vWP-cameraPosition; float L=length(d); d/=L;
  float f=1.-exp(-L*uDen*uFogMul); f=max(f,smoothstep(uSeaY+26.,uSeaY-4.,vWP.y)*.9*min(1.,uFogMul));
  float s=pow(max(dot(d,uSun),0.),5.); return mix(c,mix(uFog,uFogSun,s),f);} `;
 export function mat(o = {}) {
-  const { rim = 0.35, fogMul = 1, sway = 0, hem = null, ...rest } = o; const fm = typeof fogMul === 'object' ? fogMul : { value: fogMul }; if (rest.vertexColors === undefined && rest.map) rest.vertexColors = false;
+  const { rim = 0.35, fogMul = 1, sway = 0, hem = null, cut = false, ...rest } = o; const fm = typeof fogMul === 'object' ? fogMul : { value: fogMul }; if (rest.vertexColors === undefined && rest.map) rest.vertexColors = false;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.88, metalness: 0, ...rest });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, { uFogMul: fm, uRimK: { value: rim } }, hem ? { uHemC: hem.c, uHemK: hem.k } : {});
@@ -40,13 +40,15 @@ export function mat(o = {}) {
         q=instanceMatrix*q;
         #endif
         vWP=(modelMatrix*q).xyz; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRimK;' + (hem ? 'uniform vec3 uHemC; uniform float uHemK; varying float vHem;' : '') + FOG_FN)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRimK; uniform vec3 uPl;' + (hem ? 'uniform vec3 uHemC; uniform float uHemK; varying float vHem;' : '') + FOG_FN)
+      .replace('#include <clipping_planes_fragment>', cut ? `#include <clipping_planes_fragment>
+        { vec3 d=uPl-cameraPosition; float t=dot(vWP-cameraPosition,d)/dot(d,d); if(t>0.&&t<.86){ float e=distance(vWP,cameraPosition+d*t); if(smoothstep(.75,1.7,e)<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; } }` : '#include <clipping_planes_fragment>')
       .replace('#include <opaque_fragment>', `{ float r=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),3.); 
         vec3 sd=normalize((viewMatrix*vec4(uSun,0.)).xyz); r*=.35+.65*max(0.,dot(normalize(normal),sd)+.35); r*=1.-smoothstep(.35,.85,abs((vec4(normalize(normal),0.)*viewMatrix).y)); outgoingLight+=uRim*r*uRimK; ${hem ? 'float hb=smoothstep(.03,.012,abs(vHem-.885))+.8*smoothstep(.016,.006,abs(vHem-.79)); outgoingLight+=uHemC*uHemK*hb;' : ''} }
         #include <opaque_fragment>
         gl_FragColor.rgb=atmos(gl_FragColor.rgb);`);
   };
-  m.customProgramCacheKey = () => `a${sway}${hem ? 'h' : ''}`;
+  m.customProgramCacheKey = () => `a${sway}${hem ? 'h' : ''}${cut ? 'c' : ''}`;
   return m;
 }
 export function ghostMat(color, k = 1) {
