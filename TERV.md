@@ -8,8 +8,8 @@ Látvány: pontosan a hét elkészült látványterv szerint.
 | Lépés | Mi történik |
 |---|---|
 | △ először | Horgonyt teszel le, és indul a felvétel (legfeljebb 20 mp). A játék megjegyzi a világ állapotát. |
-| △ újra | **Minden visszatekeredik** a horgony pillanatára, ellenfelek és szerkezetek is. Te is ott állsz, melletted egy klón, aki ismétli, amit az előbb tettél. |
-| Utána | A klón újra és újra végigjátssza a felvételt, amíg nem törlöd vagy fel nem robbantod. |
+| △ újra | **Minden visszatekeredik** a horgony pillanatára, ellenfelek és szerkezetek is, de a sebzésed megmarad. Te is ott állsz, melletted egy klón, aki ismétli, amit az előbb tettél. |
+| Utána | A klón újra és újra végigjátssza a felvételt, amíg fel nem robbantod. Mindig a legújabb robban, és az a legfényesebb; minél régebbi, annál halványabb. |
 
 Szabályok, amelyek ebből következnek:
 
@@ -17,6 +17,8 @@ Szabályok, amelyek ebből következnek:
 - **A megtalált szilánk és az elért ellenőrzőpont megmarad.**
 - **Főellenségnél a szakaszváltás elszakítja a horgonyt**, így egy megnyert szakaszt nem veszíthetsz el.
 - **A klón a mozgó platformhoz képest ismétel**, tehát fogaskeréken sem csúszik le.
+- **A klón nem irányítható.** Pontosan azt csinálja, amit te csináltál.
+- **Az ellenfelek élete sem töltődik vissza** visszatekeréskor, a főellenségeké sem. Aki elesett, az elesett. Csak a te halálod után állnak fel újra.
 - **A klón elpusztítható.** A következő körében visszatér, de amit egy Időfaló megeszik, az végleg elveszett.
 - Klónok száma: 1. sziget: 1, 2–3. sziget: 2, 4–6. sziget: 3.
 
@@ -29,9 +31,8 @@ Szabályok, amelyek ebből következnek:
 | Ütés | ○ vagy R2 | bal egérgomb |
 | Villanás | □ | Shift |
 | Horgony, visszaugrás | △ | E |
-| Klónparancs: koppintva helycsere, nyomva tartva választókerék | R1 | Q |
+| A legújabb klón felrobbantása | R1 vagy L1 | Q vagy F |
 | Varázslat: koppintva időnyíl, nyomva tartva nagy varázslat | L2 | jobb egérgomb |
-| Parancs azonnal: robbantás, közös csapás, megállítás, elengedés | bal, jobb, fel, le nyíl | F, C, R, X |
 | Szünet, jelenet átugrása | Options, ✕ nyomva tartva | Esc, Szóköz nyomva tartva |
 
 Rezgés találatkor, földet éréskor és huroknál. A gombjelek mindig ahhoz igazodnak, amit épp használsz.
@@ -46,12 +47,12 @@ Mindegyiken három út vezet ugyanoda: ügyességi, harcos és klónos. Az 1–5
 | 1. Ébredés | hajnal | Mozgás, ugrás, első klón: kapcsoló, klónról ugrás | **Parancs:** előre jelzett csapásokat vezényel, a klón időzítve megtöri | Villanás |
 | 2. Fogaskerekek | dél | Mozgó platformok, súlyok, lökhető tárgyak | **Büszkeség:** elölről sebezhetetlen, el kell terelni | Falfutás |
 | 3. Aréna | késő délután | Rozsdaőrök hullámai, közös csapás, falfutó gyűrű | **Harag:** egyre gyorsul, a dühét kell ellene fordítani | Siklás |
-| 4. Viharsziget | lila vihar | Felszálló szél, omló hidak, Időfalók | **Félelem:** a klónjaidra vadászik, a sötétből támad | Helycsere |
+| 4. Viharsziget | lila vihar | Felszálló szél, omló hidak, Időfalók | **Félelem:** a klónjaidra vadászik, a sötétből támad | Robbanásugrás |
 | 5. Tükörtorony | alkony | Minden képesség együtt, Visszhangok, a felismerés | **Bűntudat:** minden ütésedet visszaadja, a türelem győzi le | Időrobbanás |
 | 6. Óraszív | csillagos éj | A végső csata | **Te magad:** a fiatal (gyors), a dühös (erős) és a megtört (hurkoló) éned | – |
 
 **Szabad fizika:** kapcsolót, hidat, súlyt klón, ellenfél és tárgy is működtet.
-**Rejtett mesterfogások:** helycsere zuhanás közben, robbanással nagyobb ugrás, villanás klónon át, ellenfél leterelése a szigetről.
+**Rejtett mesterfogások:** robbanással nagyobb ugrás, villanás klónon át, ellenfél leterelése a szigetről.
 
 ## 4. Harc
 
@@ -82,11 +83,12 @@ Három rekesznyi varázserő, balra lent látszik. Lassan magától is telik, de
 ### Amit a hurkokkal még lehet
 
 - **A klón a varázslataidat, az átvágást és a lecsapást is megismétli**, ingyen, de gyengébb varázslattal.
-- **Klónparancs:** egy gomb mindenre. Koppintva helycsere, nyomva tartva szinte megáll az idő, és a jobb karral vagy az egérrel választasz: fel megállítás, jobbra közös csapás, le elengedés, balra robbantás.
-- **Jelölés:** ha több klónod van, nyíl mutatja, melyikre hat a parancs. Mindig arra, amelyik közel van, és amerre nézel.
-- **Közös csapás** (2. szigettől, 1 varázserő): minden klón a célodra ront, és egyszerre sújt le.
-- **Klón megállítása** (4. szigettől): a klón ott marad, ahol épp van. Lapot tart lenyomva, lépcsőnek vagy csalinak is jó.
-- **Helycsere-vágás:** a kettőtök között húzódó szál elvágja, ami az útjában áll.
+- **Robbantás** (az elejétől): mindig a legújabb klón robban. A hosszabb hurok nagyobbat szól. Az 5. szigettől, ha a levegőben robban melletted, feldob.
+- **Együtt a múltaddal:** amit ugyanabban a pillanatban teszel, mint a klónjaid, az összeadódik. A klón ütés előtt felizzik, és egy gyűrű szűkül rá.
+  - ketten egyszerre: **időcsavar** (2. szigettől), lelassul a világ;
+  - hárman egyszerre: **időhurok** (4. szigettől), az ellenfél beleragad, és háromszor újra elszenvedi az ütést;
+  - négyen egyszerre: **időtörés** (6. szigettől), hatszor szenvedi el, és körülötte mindenki megfagy;
+  - ugyanaz a varázslat egyszerre: erősebb.
 
 ## 5. Történet és átvezető jelenetek
 
@@ -129,7 +131,7 @@ Minden hang a játékban születik, letöltött fájl nélkül. Zenedobozos, leb
 **Akkor van kész, ha**
 - egy automata játékos az elejétől a végéig végig tudja vinni, mindhárom fegyverrel és mindhárom befejezéssel;
 - mindhárom út mind a hat szigeten bejárható, és sehol nem lehet beragadni;
-- minden varázslat, új ütés és klónparancs külön ellenőrizve működik (`tools/moves.cjs`), és a véletlenszerű gombnyomkodás sem töri el (`tools/fuzz.cjs`);
+- minden varázslat, új ütés és hurokszabály külön ellenőrizve működik (`tools/moves.cjs`, `tools/loops.cjs`), és a véletlenszerű gombnyomkodás sem töri el (`tools/fuzz.cjs`);
 - mind a négy klóntrükk és minden képesség külön ellenőrizve működik;
 - szimulált PS-kontrollerrel is minden elérhető;
 - mindkét nyelven minden szöveg elfér, és nincs hibaüzenet;

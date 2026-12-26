@@ -1,11 +1,11 @@
 // Text on screen: subtitles, prompts, menus.
 import { t, lang } from './story.js';
-import { glyph, chosen } from './input.js';
+import { glyph } from './input.js';
 import { CLONE, CAPES } from './hero.js';
 const $ = (s) => document.querySelector(s), hex = (c) => '#' + c.toString(16).padStart(6, '0'); export const css = hex;
 export class UI {
-  constructor() { this.st = []; this.i = 0; this.el = {}; for (const k of ['bars', 'sub', 'hint', 'boss', 'toast', 'skip', 'menu', 'load', 'cl', 'mp', 'wheel']) this.el[k] = $('#' + k); this.sk = $('#sk'); this.skt = $('#skip span'); }
-  g(a) { if (a[0] === '>') return chosen(a.slice(1), this.input?.pad, lang.hu); return glyph(a, this.input?.pad, lang.hu); }
+  constructor() { this.st = []; this.i = 0; this.el = {}; for (const k of ['bars', 'sub', 'hint', 'boss', 'toast', 'skip', 'menu', 'load', 'cl', 'mp']) this.el[k] = $('#' + k); this.sk = $('#sk'); this.skt = $('#skip span'); }
+  g(a) { return glyph(a, this.input?.pad, lang.hu); }
   sub(text, hold = 0) { if (text === this.sText && this.sOn) { this.sT = hold || this.sT; return; } this.sText = text; this.sOn = true; const n = text.split(' '); this.el.sub.innerHTML = n.map((w) => `<span>${w}</span>`).join(' '); this.el.sub.classList.add('on'); this.sW = [...this.el.sub.children]; this.sI = 0; this.sC = 0; this.sT = hold || 2 + n.length * .34; this.sMan = false; }
   subProg(k) { this.sMan = true; this.sT = 2; const n = Math.ceil(k * this.sW.length); this.sW.forEach((w, i) => w.classList.toggle('v', i < n)); }
   hint(k, a) { if (this.hk === k) return; this.hk = k; this.ha = a; const e = this.el.hint; if (k) e.innerHTML = [a].flat().map((x) => this.g(x)).join('') + `<span>${t(k)}</span>`; e.classList.toggle('on', !!k); }
@@ -13,8 +13,7 @@ export class UI {
   boss(name) { this.el.boss.textContent = name ?? ''; this.el.boss.classList.add('on'); this.bT = 3.4; }
   bars(on) { this.el.bars.classList.toggle('on', on); }
   skip(k) { this.el.skip.classList.toggle('on', k > 0); if (k > 0) { this.skt.textContent = t('skip'); this.sk.style.strokeDasharray = `${Math.min(1, k)} 1`; } }
-  clones(n, L, rec) { const k = n + ':' + L.map((c) => c.ci + (c.dead ? 'x' : '')).join() + rec; if (k === this.ck) return; this.ck = k; this.el.cl.style.opacity = L.length || rec ? 1 : 0; this.el.cl.innerHTML = Array.from({ length: n }, (_, i) => { const c = L[i]; return `<i class="${c && !c.dead ? 'on' : ''}" style="color:${hex(CLONE[c?.ci ?? 0])}"></i>`; }).join(''); }
-  wheel(G) { const W = G.wheel?.open ? G.wheel : null, h = G._pk?.halt, o = W && ['halt', 'call', 'drop', 'blast'].map((a) => (a === 'drop' || G.abil[a] ? (W.sel === a ? 2 : 0) + (G.can(a) ? 1 : 0) : -1)), k = W ? o.join() + h + !!G.rec : ''; if (k === this.wk) return; this.wk = k; const e = this.el.wheel; e.classList.toggle('on', !!W); if (W) e.innerHTML = ['halt', 'call', 'drop', 'blast'].map((a, i) => (o[i] < 0 ? '' : `<b class="${a}${o[i] & 1 ? '' : ' no'}${o[i] > 1 ? ' s' : ''}">${t('w_' + (a === 'halt' && h ? 'go' : a === 'drop' && G.rec ? 'anchor' : a))}</b>`)).join('') + '<i></i>'; }
+  clones(n, L, rec) { const k = n + ':' + L.map((c) => c.ci + (c.dead ? 'x' : '')).join() + rec; if (k === this.ck) return; this.ck = k; this.el.cl.style.opacity = L.length || rec ? 1 : 0; const v = L.filter((c) => !c.dead); this.el.cl.innerHTML = Array.from({ length: n }, (_, i) => { const c = L[i]; return `<i class="${c && !c.dead ? 'on' : ''}" style="color:${hex(CLONE[c?.ci ?? 0])}${c && !c.dead ? `;opacity:${[1, .6, .35][v.length - 1 - v.indexOf(c)]}` : ''}"></i>`; }).join(''); }
   mana(v, on) { const e = this.el.mp; e.classList.toggle('on', on || v < 2.98); const k = Math.round(v * 40); if (k === this.mk) return; this.mk = k; [...e.children].forEach((c, i) => { const f = Math.max(0, Math.min(1, v - i)); c.style.setProperty('--f', f); c.classList.toggle('full', f > .995); }); }
   noMana() { const e = this.el.mp; e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); }
   load(on) { this.el.load.classList.toggle('on', on); this.el.load.firstChild.textContent = on ? t('loading') : ''; }
