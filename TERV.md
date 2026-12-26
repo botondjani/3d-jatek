@@ -39,6 +39,14 @@ Szabályok, amelyek ebből következnek:
 Rezgés találatkor, földet éréskor és huroknál. A gombjelek mindig ahhoz igazodnak, amit épp használsz.
 A kamera automatikus, finoman elmozdítható, és magától visszaáll.
 
+### Telefonon
+
+Fektetve, teljes képernyőn. A bal hüvelykujj alatt ott a kar, ahol leteszed; a jobb alatt a gombok (vágás, ugrás, villanás, mágia, hurok, robbantás, homokóra), a szabad részen húzva forog a kamera. Csak az a gomb látszik, amit már tudsz; a halvány most nem használható. A tippek ugyanazokat a jeleket mutatják. Az ujj át is gördülhet egyik gombról a másikra (villanás, majd vágás).
+
+- Az első koppintás teljes képernyőre vált és fektetve rögzít (Android). iPhone-on a Safari ezt nem engedi: ott a Megosztás → Főképernyőhöz adás után, az ikonról indítva teljes képernyős.
+- Állítva megáll az idő, és szól, hogy fordítsd el. Kilépéskor, háttérbe téve szünetel, a hang is elhallgat.
+- Ellenőrzés: `node tools/touch.cjs [mappa]` valódi többujjas érintéssel, öt képernyőméreten.
+
 ## 3. A hat sziget
 
 Mindegyiken három út vezet ugyanoda: ügyességi, harcos és klónos. Az 1–5. szigeten 5-5 emlékszilánk van (összesen 25), és mind a hat szigeten egy menekülő homokszem.

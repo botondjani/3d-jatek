@@ -68,7 +68,7 @@ export class Engine {
   blit(m, to, clear = true) { this.tri.material = m; const r = this.r; r.setRenderTarget(to); r.autoClear = clear; r.render(this.ts, this.oc); r.autoClear = true; }
   tune(dt) { // keep it smooth: lower or raise the inner resolution from measured frame times
     if (!this.auto || dt > .2) return; this.ft.push(dt); if (this.ft.length < 50) return; const m = [...this.ft].sort((x, y) => x - y)[30]; this.ft.length = 0; this.fps = 1 / m; if (this.cool-- > 0) return;
-    if (m > .0192 && this.scale > .56) { this.maxScale = Math.min(this.maxScale, this.scale); this.scale = Math.max(.56, this.scale - (m > .026 ? .14 : .07)); this.cool = 1; if (this.scale < .66) this.msaa = 2; this.resize(true); }
+    const lo = matchMedia('(pointer:coarse)').matches ? .7 : .56; /* a phone's picture is small already */ if (m > .0192 && this.scale > lo) { this.maxScale = Math.min(this.maxScale, this.scale); this.scale = Math.max(lo, this.scale - (m > .026 ? .14 : .07)); this.cool = 1; if (this.scale < .66) this.msaa = 2; this.resize(true); }
     else if (m < .0172 && this.scale < this.maxScale - .08) { this.scale += .05; this.cool = 6; this.resize(true); }
   }
   focus(p) { // shadow frustum follows the player, snapped to texels
