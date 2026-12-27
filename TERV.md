@@ -37,7 +37,7 @@ Szabályok, amelyek ebből következnek:
 | Térkép | Share vagy az érintőpad | M |
 | Szünet, jelenet átugrása | Options, ✕ nyomva tartva | Esc, Szóköz nyomva tartva |
 
-Rezgés találatkor, földet éréskor és huroknál. A gombjelek mindig ahhoz igazodnak, amit épp használsz.
+Rezgés találatkor, földet éréskor és huroknál. A gombjelek mindig ahhoz igazodnak, amit épp használsz: billentyűzet, PlayStation (✕ ○ □ △) vagy Xbox (A B X Y, LB/RB, LT/RT). Ha egy segédprogram (DS4Windows, Steam) Xboxnak mutatja a PlayStation-kontrollert, az Irányítás → Kontroller → Gombjelek alatt átállítható.
 A kamera arra néz, amerre tényleg mész: az úton oda- és visszafelé is, elágazásnál a választott ágra, úttalan részen a mozgásod irányába. Harcban csak annyit fordul, hogy az ellenfél a képen maradjon. Ha elforgatod, egy ideig úgy marad. Ha egyenesen a kép felé futsz, nem fordul, mert elgörbítené az utadat. **R3 / C / középső egérgomb / két koppintás** azonnal mögéd állítja (főellenségnél felé). A Beállítások → Kamera menüben az automatikus kamera **kikapcsolható**: ilyenkor csak te forgatod, és a harci közelképek is elmaradnak. Ellenőrzés: `node tools/turn.cjs 024`, `node tools/way.cjs`.
 
 **Kontroller:** mindig az számít, amelyikhez hozzáérsz (a böngésző néha néma másodpéldányt is felsorol). A szabványostól eltérő PlayStation- és Xbox-kiosztásokat a játék lefordítja, bármi mást a főmenüben, az Irányítás → Kontroller alatt lehet gombonként betanítani; ott az is látszik, hogy a böngésző lát-e kontrollert. Ellenőrzés: `node tools/pads.cjs`.
