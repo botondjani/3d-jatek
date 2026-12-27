@@ -221,7 +221,10 @@ A jelenetekben kép, zene és egy-két rövid felirat van, fekete mozisávokkal,
 ## 6. Újrajátszás
 
 - **Szigetválasztó:** bármelyik elért szigetre visszamehetsz, a megtanult képességeiddel. Látszik, hol hány szilánk van meg.
-- **Gyakorlóhely:** bábuk, falfutás, magas perem, gyorsan töltődő varázserő. Sorban végigvezet a fogásokon, és a szünet menüből bármelyik ismert ellenfelet odahívhatod. A mentésedhez nem nyúl.
+- **Gyakorlóhely:** bábuk, falfutás, magas perem, gyorsan töltődő varázserő. A főmenüből nyílik. Itt mindenkinek minden képessége és mind a három klónja megvan (az ajándékokból csak az, amit megszerzett). Sorban végigvezet a fogásokon.
+  - **Ellenfelek hívása** (M, Share, érintőpad vagy szünet menü): fajtánként 0–3, összesen legfeljebb nyolc. Úgy harcolnak, mint az utolsó szigeten; harc közben nincs ingyen gyógyulás. Halál után ugyanazok újra ott állnak, győzelem után nem.
+  - **Főellenség és őrző:** mind a tizenkettő külön is gyakorolható a saját arénájában, a kör szélétől indulva. Győzelem után: még egyszer, másik, gyakorlótér vagy főmenü.
+  - **A mentésedhez nem nyúl:** a gyakorlás egy másolaton fut, csak a beállítások és a választott fegyver marad meg. Ellenőrzés: `node tools/dojo.cjs`.
 - **Gyakorlósarok:** a 2. szigettől minden sziget elején áll egy bábu. Mellette a frissen kapott képességeket lehet kipróbálni, gyorsan töltődő varázserővel. Új ellenfélfajta első felbukkanásakor pár másodpercre lelassul az idő.
 - **Kopott szürke** alapköpeny, dísz nélkül.
 - **Elefántcsont:** egy emlék legyőzése sebzés nélkül.

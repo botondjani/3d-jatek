@@ -28,7 +28,7 @@ Object.assign(Keeper.prototype, { tele: Boss.prototype.tele, fan: Boss.prototype
 // ---------- I. a pendulum with a will. It only holds still where it turns, and it turns at both ends ----------
 class Pendulum extends Keeper {
   constructor(G, ar, L) {
-    super(G, ar, L, { hp: 270, r: 1.7, pr: 1.25, h: 3.2, cy: 1.7, fly: true, s: 1, dy: 0, cuts: [.66, .33], hc: 0xffc060, voice: .9 }); this.fy = this.y = ar.y; const b = this.b = new THREE.Group(); this.body = B.pendulum(b); this.halo = lit(at(new THREE.TorusGeometry(2, .05, 5, 40), 0, 1.7, 0), 0x8fe4ff, 2.6); b.add(this.halo); this.g.add(b);
+    super(G, ar, L, { hp: 270, r: 1.7, pr: 1.25, h: 3.2, cy: 1.7, fly: true, s: -1, dy: 0, cuts: [.66, .33], hc: 0xffc060, voice: .9 }); this.fy = this.y = ar.y; const b = this.b = new THREE.Group(); this.body = B.pendulum(b); this.halo = lit(at(new THREE.TorusGeometry(2, .05, 5, 40), 0, 1.7, 0), 0x8fe4ff, 2.6); b.add(this.halo); this.g.add(b);
     this.rod = mesh(cyl(.09, .09, 1, 6, 0x8a5a34), met()); this.rod.userData.nf = true; G.eng.scene.add(this.rod); L.wheel(...((q) => [q[0], q[1] + 17, q[2]])([ar.x - L.o[0], ar.y - L.o[1], ar.z - L.o[2]]), 2.6, 0, .3); this.place(); }
   end2(s = this.s, dy = this.dy) { const R = this.arena.R - 3.4; return { x: this.arena.x + Math.sin(dy) * R * s, z: this.arena.z + Math.cos(dy) * R * s }; }
   place() { const a = this.arena, R = a.R - 3.4; if (this.st !== 'go') { const e = this.end2(); this.x = e.x; this.z = e.z; } else { const k = smooth(0, 1, clamp(this.t / .62)), e = this.end2(-this.s, this.m.d0 ?? this.dy), f = this.end2(); this.x = lerp(e.x, f.x, k); this.z = lerp(e.z, f.z, k); } const q = Math.hypot(this.x - a.x, this.z - a.z) / R; this.y = this.fy = a.y + .25 + q * q * .8; }
