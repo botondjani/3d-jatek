@@ -17,6 +17,9 @@ Szabályok, amelyek ebből következnek:
 - **A megtalált szilánk és az elért ellenőrzőpont megmarad.**
 - **Főellenségnél a szakaszváltás elszakítja a horgonyt**, így egy megnyert szakaszt nem veszíthetsz el.
 - **A klón a mozgó platformhoz képest ismétel**, tehát fogaskeréken sem csúszik le.
+- **A klónok összhangban maradnak.** A leghosszabb hurok vezet: amikor újrakezdi, a többi is visszaáll oda, ahol az első körében volt. Így amit egyszer összehangoltál, minden körben ugyanúgy jön ki. (Ára: egy rövidebb klón köre ilyenkor félbeszakadhat.) Visszatekeréskor a klónok is visszafelé futnak.
+- **Ha megvan a legtöbb klónod, és újat veszel fel,** a legrégebbi pislákol: ő tűnik el, amikor az új megérkezik.
+- **A kirobbantott fal** visszatekerés után is nyitva marad, mint a legyőzött ellenfél. Halál után újra áll.
 - **A klón nem irányítható.** Pontosan azt csinálja, amit te csináltál.
 - **Az ellenfelek élete sem töltődik vissza** visszatekeréskor, a főellenségeké sem. Aki elesett, az elesett. Csak a te halálod után állnak fel újra.
 - **A klón elpusztítható.** A következő körében visszatér, de amit egy Időfaló megeszik, az végleg elveszett.
