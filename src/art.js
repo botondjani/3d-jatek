@@ -20,14 +20,9 @@ export const U = {
 const STILL = `uniform float uDim; uniform vec3 uDimC;
 vec3 still(vec3 c,float d,float far){ if(uDim<=0.) return c; float w=max(1.,uDim*.12), k=smoothstep(uDim,uDim-w,d), g=dot(c,vec3(.3,.59,.11)), m=max(c.r,max(c.g,c.b));
  g=mix(pow(g,.7)*1.08,pow(g,1.6)*.34,far); k*=1.-.85*smoothstep(1.5,2.6,m)*(1.-far); float e=(d-uDim)/w; return mix(c,vec3(.93,.97,1.06)*g,k)+vec3(1.,.8,.48)*exp(-e*e*22.)*.9*smoothstep(400.,60.,uDim); } `;
-const FOG_FN = `${STILL}
-uniform vec3 uSun,uFog,uFogSun,uRim; uniform float uDen,uSeaY,uFogMul; varying vec3 vWP;
-vec3 atmos(vec3 c){ vec3 d=vWP-cameraPosition; float L=length(d); d/=L;
- float f=1.-exp(-L*uDen*uFogMul); f=max(f,smoothstep(uSeaY+26.,uSeaY-4.,vWP.y)*.9*min(1.,uFogMul));
- float s=pow(max(dot(d,uSun),0.),5.); return mix(c,mix(uFog,uFogSun,s),f);} `;
 // What is lit is worked out once for each face, not once for each pixel: every triangle is flat, so its own light never changes across it. Only what depends on
 // where you look from (sheen, rim) and the shadow is left for the pixel. A face keeps its normal and colour in its leading vertex (flat varyings), so neighbours can share the rest: see slim()
-const LIT = `uniform vec3 uL,uLc,uF,uFc,uHs,uHg,uRim,emissive; uniform float uRimK,uMe,uRo;
+const LIT = `uniform vec3 uL,uLc,uF,uFc,uHs,uHg,uRim;
 float fres(float vh){ return exp2((-5.55473*vh-6.98316)*vh); }
 #ifdef METAL
 vec2 dfg(float nv){ vec4 r=uRo*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04); return vec2(-1.04,1.04)*(min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y)+r.zw; }
@@ -48,39 +43,47 @@ vec3 base(vec3 N,vec3 V,vec3 alb){ vec3 c=mix(uHg,uHs,.5*N.y+.5)*RECIPROCAL_PI*a
 float edge(vec3 N){ return uRimK*(.35+.65*max(0.,dot(N,uS)+.35))*(1.-smoothstep(.35,.85,abs(N.y))); }
 `.replaceAll('uS)', 'uSun)');
 const TAP = Array.from({ length: 5 }, (_, i) => { const r = Math.sqrt((i + .5) / 5), a = i * 2.399963229728653; return `texture(directionalShadowMap[0],vec3(q.xy+m*vec2(${(Math.cos(a) * r).toFixed(6)},${(Math.sin(a) * r).toFixed(6)}),q.z))`; }).join('+');
-export function mat(o = {}) {
-  const { rim = 0.35, fogMul = 1, sway = 0, hem = null, cut = false, own = 0, roughness: ro = .88, metalness: me = 0, flatShading = true, ...rest } = o, fm = typeof fogMul === 'object' ? fogMul : { value: fogMul }, tint = rest.vertexColors !== false;
-  const metal = me > 0 || ro < .85, live = !!hem, soft = !flatShading, m = new THREE.MeshLambertMaterial({ ...rest, vertexColors: false }); m.lit = true;
-  const def = `${metal ? '#define METAL\n' : ''}${live ? '#define LIVE\n' : ''}${soft ? '#define SOFT\n' : ''}${cut ? '#define CUT\n' : ''}#define FL ${soft || live ? '' : 'flat'}\n`;
+// in a batch every thing has a row of six texels: see Batch.row
+const FETCH = `#include <batching_pars_vertex>
+  uniform highp sampler2D uT; vec4 tx(int k){ int i=(int(modelMatrix[3].x)+gl_DrawID)*6+k; return texelFetch(uT,ivec2(i%384,i/384),0); }`, PLACE = `vec4 p=vec4(position.xyz,1.),m0=tx(0),m1=tx(1),m2=tx(2); vWP=vec3(dot(m0,p),dot(m1,p),dot(m2,p)); gl_Position=projectionMatrix*(viewMatrix*vec4(vWP,1.));`;
+export function lit({ metal, live, soft, cut, sway = 0, hem, tint = true, batch, ...rest }) {
+  const m = new THREE.MeshLambertMaterial(rest), par = batch ? 'float uRimK,uMe,uRo,uFogMul; vec3 emissive;' : 'uniform float uRimK,uMe,uRo,uFogMul; uniform vec3 emissive;';
+  const def = `${metal ? '#define METAL\n' : ''}${live ? '#define LIVE\n' : ''}${soft ? '#define SOFT\n' : ''}${cut ? '#define CUT\n' : ''}${batch ? '#define BATCH\n' : ''}#define FL ${soft || live ? '' : 'flat'}\n`;
   const vary = `varying vec3 vWP; varying vec4 vFog; FL varying vec3 vA;
     #ifdef LIVE
     varying float vHem;
     #else
-    FL varying vec3 vN,vB; FL varying float vR;
+    FL varying vec3 vN,vB; FL varying vec4 vR;
     #endif
     uniform vec3 uSun; `;
   const vs = `${def}#include <common>
     #include <shadowmap_pars_vertex>
-    ${vary}${LIT} ${tint ? 'attribute vec4 color;' : ''} uniform vec3 diffuse,uFog,uFogSun; uniform float uTime,uWind,uDen,uSeaY,uFogMul;
+    ${vary}${par}${LIT} ${batch ? FETCH : ''} ${tint ? 'attribute vec4 color;' : ''} uniform vec3 diffuse,uFog,uFogSun; uniform float uTime,uWind,uDen,uSeaY;
     #ifdef LIVE
     attribute float aV;
     #endif
-    void main(){ vec4 p=vec4(position,1.); ${sway ? `{ vec4 q=p;
+    void main(){
+      #ifdef BATCH
+      ${PLACE} vec3 n=vec3(dot(m0.xyz,normal),dot(m1.xyz,normal),dot(m2.xyz,normal)); { vec3 l=vec3(dot(vec3(m0.x,m1.x,m2.x),vec3(m0.x,m1.x,m2.x)),dot(vec3(m0.y,m1.y,m2.y),vec3(m0.y,m1.y,m2.y)),dot(vec3(m0.z,m1.z,m2.z),vec3(m0.z,m1.z,m2.z))); vec3 q=normal.xyz/max(l,vec3(1e-12)); n=vec3(dot(m0.xyz,q),dot(m1.xyz,q),dot(m2.xyz,q)); }
+      vec4 w=vec4(vWP,1.),t3=tx(3),t4=tx(4),t5=tx(5); vec3 N=normalize(n),alb=t3.rgb*color.rgb*(color.a*color.a*1.25); uRimK=t3.a; emissive=t4.rgb; uFogMul=t4.a; uMe=t5.x; uRo=t5.y; vec3 extra=t5.xyz;
+      #else
+      vec4 p=vec4(position,1.); ${sway ? `{ vec4 q=p;
       #ifdef USE_INSTANCING
       q=instanceMatrix*q;
       #endif
       float k=max(position.y,0.)*${sway.toFixed(3)}; p.x+=k*uWind*(.6+.6*sin(uTime*1.7+q.x*.35+q.z*.27)); p.z+=k*uWind*.4*cos(uTime*1.3+q.x*.2); }` : ''}
-      vec3 n=normal;
+      vec3 n=normal,extra=vec3(0.);
       #ifdef USE_INSTANCING
       mat3 im=mat3(instanceMatrix); n=im*(n/vec3(dot(im[0],im[0]),dot(im[1],im[1]),dot(im[2],im[2]))); p=instanceMatrix*p;
       #endif
       vec4 w=modelMatrix*p; vWP=w.xyz; gl_Position=projectionMatrix*(modelViewMatrix*p); vec3 N=normalize((vec4(normalMatrix*n,0.)*viewMatrix).xyz);
-      #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-      vDirectionalShadowCoord[0]=directionalShadowMatrix[0]*w;
-      #endif
       vec3 alb=diffuse${tint ? '*color.rgb*(color.a*color.a)' : ''};
       #ifdef USE_INSTANCING_COLOR
       alb*=instanceColor.rgb;
+      #endif
+      #endif
+      #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+      vDirectionalShadowCoord[0]=directionalShadowMatrix[0]*w;
       #endif
       vec3 d=vWP-cameraPosition; float D=length(d); d/=D; float f=1.-exp(-D*uDen*uFogMul); f=max(f,smoothstep(uSeaY+26.,uSeaY-4.,vWP.y)*.9*min(1.,uFogMul)); vFog=vec4(mix(uFog,uFogSun,pow(max(dot(d,uSun),0.),5.))*f,1.-f);
       #ifdef LIVE
@@ -95,16 +98,16 @@ export function mat(o = {}) {
       #else
       vA=alb; vB=c; vN=N;
       #endif
-      vR=edge(N);
+      vR=vec4(edge(N),extra);
       #endif
     }`;
   const fs = `${def}#include <common>
-    ${vary}${LIT}${STILL} uniform vec3 uPl; uniform float uOwn; uniform bool receiveShadow; uniform mat3 uSm; ${hem ? 'uniform vec3 uHemC; uniform float uHemK;' : ''}
+    ${vary}${par}${LIT}${STILL} uniform vec3 uPl; uniform float uOwn; uniform bool receiveShadow; uniform mat3 uSm; ${hem ? 'uniform vec3 uHemC; uniform float uHemK;' : ''}
     #include <shadowmap_pars_fragment>
     float ign(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); }
     float shade(vec3 b){
       #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-      if(receiveShadow){ vec3 q=vDirectionalShadowCoord[0].xyz+uSm*b; q.z+=directionalLightShadows[0].shadowBias;
+      if(${batch ? 'vR.w>.5' : 'receiveShadow'}){ vec3 q=vDirectionalShadowCoord[0].xyz+uSm*b; q.z+=directionalLightShadows[0].shadowBias;
         if(q.x>=0.&&q.x<=1.&&q.y>=0.&&q.y<=1.&&q.z<=1.){ float a=ign()*6.283185,c=cos(a)*directionalLightShadows[0].shadowRadius/directionalLightShadows[0].shadowMapSize.x,s=sin(a)*directionalLightShadows[0].shadowRadius/directionalLightShadows[0].shadowMapSize.x; mat2 m=mat2(c,s,-s,c); return (${TAP})*.2; } }
       #endif
       return 1.; }
@@ -119,7 +122,10 @@ export function mat(o = {}) {
       #ifdef LIVE
       vec3 N=normalize(cross(dFdx(vWP),dFdy(vWP))); if(dot(N,V)<0.) N=-N; vec3 c=base(N,V,vA); float R=edge(N);
       #else
-      vec3 N=vN,c=vB; float R=vR;
+      vec3 N=vN,c=vB; float R=vR.x;
+      #ifdef BATCH
+      uMe=vR.y; uRo=vR.z;
+      #endif
       #endif
       float nl=dot(N,uL),r=1.-abs(dot(N,V)); if(nl>0.){ float s=shade(N*.06); if(s>0.) c+=beam(N,V,uL,uLc,vA,nl)*s; }
       #ifdef METAL
@@ -128,21 +134,21 @@ export function mat(o = {}) {
       c+=uRim*(r*r*r*R);
       #endif
       ${hem ? 'c+=uHemC*uHemK*(smoothstep(.03,.012,abs(vHem-.885))+.8*smoothstep(.016,.006,abs(vHem-.79)));' : ''}
-      c=c*vFog.a+vFog.rgb; if(uDim>0.&&uOwn<.5) c=still(c,distance(vWP,uDimC),smoothstep(18.,170.,distance(vWP,cameraPosition))); gl_FragColor=vec4(c,1.); }`;
-  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U, { uFogMul: fm, uRimK: { value: rim }, uOwn: { value: own }, uMe: { value: me }, uRo: { value: ro } }, hem ? { uHemC: hem.c, uHemK: hem.k } : {}); s.vertexShader = vs; s.fragmentShader = fs; };
-  m.customProgramCacheKey = () => `a${metal ? 'm' : ''}${sway}${soft ? 's' : ''}${hem ? 'h' : ''}${cut ? 'c' : ''}${tint ? '' : 'n'}`;
-  return m;
+      c=c*vFog.a+vFog.rgb; if(uDim>0.${batch ? '' : '&&uOwn<.5'}) c=still(c,distance(vWP,uDimC),smoothstep(18.,170.,distance(vWP,cameraPosition))); gl_FragColor=vec4(c,1.); }`;
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U, m.own ?? {}); s.vertexShader = vs; s.fragmentShader = fs; }; m.customProgramCacheKey = () => `a${metal ? 'm' : ''}${sway}${soft ? 's' : ''}${hem ? 'h' : ''}${cut ? 'c' : ''}${tint ? '' : 'n'}${batch ? 'b' : ''}`; return m;
 }
+export function mat(o = {}) {
+  const { rim = 0.35, fogMul = 1, sway = 0, hem = null, cut = false, own = 0, roughness: ro = .88, metalness: me = 0, flatShading = true, vertexColors, ...rest } = o, fog = typeof fogMul === 'object' ? fogMul : { value: fogMul }, tint = vertexColors !== false, metal = me > 0 || ro < .85;
+  const m = lit({ metal, live: !!hem, soft: !flatShading, cut, sway, hem, tint, ...rest }); m.own = { uFogMul: fog, uRimK: { value: rim }, uOwn: { value: own }, uMe: { value: me }, uRo: { value: ro }, ...(hem ? { uHemC: hem.c, uHemK: hem.k } : {}) }; if (!hem && !sway && flatShading && !own) m.bt = { metal, cut, rim, me, ro, fog }; return m;
+}
+const raw = (o, key) => { const m = new THREE.ShaderMaterial(o); m.customProgramCacheKey = () => key; return m; };
+export const glowBatch = (side) => raw({ side, uniforms: U, vertexShader: `${FETCH} flat varying vec3 vC; void main(){ vec3 vWP; ${PLACE} vC=tx(3).rgb; }`, fragmentShader: 'flat varying vec3 vC; void main(){ gl_FragColor=vec4(vC,1.); }' }, 'glow');
+export const DEPTH = (side) => raw({ side, uniforms: U, vertexShader: `${FETCH} void main(){ vec3 vWP; ${PLACE} }`, fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }' }, 'depth');
+const GHOST = `vec3 n=normalize(cross(dFdx(vV),dFdy(vV))); float f=1.-abs(dot(n,normalize(vV))); float l=.5+.5*dot(n,normalize((viewMatrix*vec4(uSun,0.)).xyz)); float scan=.85+.15*sin(vWP.y*34.-uTime*6.); vec3 c=uC*(.22+.45*l+1.7*pow(f,2.2))*scan*uK; gl_FragColor=vec4(c,(.42+.5*pow(f,1.5))*uA);`;
+export const ghostBatch = () => raw({ transparent: true, side: 2, uniforms: U, vertexShader: `${FETCH} varying vec3 vWP,vV; flat varying vec3 uC; flat varying vec2 uq; void main(){ ${PLACE} vV=(viewMatrix*vec4(vWP,1.)).xyz; vec4 q=tx(3); uC=q.rgb; uq=vec2(q.a,tx(4).x); }`, fragmentShader: `varying vec3 vWP,vV; flat varying vec3 uC; flat varying vec2 uq; uniform vec3 uSun; uniform float uTime; void main(){ float uK=uq.x,uA=uq.y; ${GHOST} }` }, 'ghost');
 export function ghostMat(color, k = 1) {
-  return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: true, side: THREE.DoubleSide,
-    uniforms: { ...U, uC: { value: C(color) }, uK: { value: k }, uA: { value: 1 }, uFogMul: { value: 1 } },
-    vertexShader: `varying vec3 vWP,vV; void main(){ vec4 w=modelMatrix*vec4(position,1.); vWP=w.xyz; vec4 mv=viewMatrix*w; vV=mv.xyz; gl_Position=projectionMatrix*mv; }`,
-    fragmentShader: `${FOG_FN} uniform vec3 uC; uniform float uK,uA,uTime; varying vec3 vV;
-      void main(){ vec3 n=normalize(cross(dFdx(vV),dFdy(vV))); float f=1.-abs(dot(n,normalize(vV)));
-      float l=.5+.5*dot(n,normalize((viewMatrix*vec4(uSun,0.)).xyz));
-      float scan=.85+.15*sin(vWP.y*34.-uTime*6.); vec3 c=uC*(.22+.45*l+1.7*pow(f,2.2))*scan*uK; gl_FragColor=vec4(c,(.42+.5*pow(f,1.5))*uA); }`,
-  });
+  const m = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { ...U, uC: { value: C(color) }, uK: { value: k }, uA: { value: 1 } },
+    vertexShader: `varying vec3 vWP,vV; void main(){ vec4 w=modelMatrix*vec4(position,1.); vWP=w.xyz; vec4 mv=viewMatrix*w; vV=mv.xyz; gl_Position=projectionMatrix*mv; }`, fragmentShader: `varying vec3 vWP,vV; uniform vec3 uC,uSun; uniform float uK,uA,uTime; void main(){ ${GHOST} }` }); m.gh = 1; return m;
 }
 export const glow = (c, k = 3) => { const m = new THREE.MeshBasicMaterial({ color: C(c).multiplyScalar(k), side: THREE.DoubleSide }); return m; };
 

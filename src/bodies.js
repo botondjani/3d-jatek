@@ -1,7 +1,7 @@
 // What the memories are made of. Every body hangs on the traveller's joints, so all of them move with the same skeleton, but none of them looks like you.
 import * as A from './art.js';
 const { THREE, V, C, at, merge, paint, cyl, box, gearGeo, shapeGeo, mixc, clamp, lerp, rng } = A; const PI = Math.PI, TAU = PI * 2;
-const kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
+const kept = new Map(), once = (k, f) => { if (!kept.has(k)) { const g = f(); g.keep = 1; kept.set(k, g); } return kept.get(k); };
 const iron = () => once('iron', () => A.mat({ rim: .9, metalness: .45, roughness: .42, side: 2 })), soft = () => once('soft', () => A.mat({ rim: .7, side: 2 })), chalk = () => once('chalk', () => A.mat({ rim: .8, roughness: .45, side: 2 }));
 const lathe = (prof, n, col, amp = 0, k = n / 2, torn = 0) => { const g = new THREE.LatheGeometry(prof.map((q) => new THREE.Vector2(...q)), n), p = g.attributes.position, y0 = Math.min(...prof.map((q) => q[1])), y1 = Math.max(...prof.map((q) => q[1])); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), d = (y1 - y) / (y1 - y0), s = 1 + amp * d * Math.cos(a * k); p.setXYZ(i, x * s, y + (d > .98 ? torn * (.5 + .5 * Math.cos(a * k * 1.5)) : 0), z * s); } return paint(g, col); };
 const ball = (r, col, s = [1, 1, 1], x = 0, y = 0, z = 0, d = 1) => at(paint(new THREE.IcosahedronGeometry(r, d), col), x, y, z, 0, 0, 0, s), ring = (r, w, y, col) => at(paint(new THREE.TorusGeometry(r, w, 5, 28), col), 0, y, 0, PI / 2);

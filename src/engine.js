@@ -1,5 +1,6 @@
 // Renderer, atmosphere, palettes, post-processing and automatic quality.
 import * as A from './art.js';
+import { Batch } from './batch.js';
 const { THREE, V, C, U, lerp, clamp } = A;
 
 export const PAL = {
@@ -23,7 +24,7 @@ export class Engine {
     const s = this.scene = new THREE.Scene(), cam = this.cam = new THREE.PerspectiveCamera(50, 16 / 9, .15, 4500); s.add(cam);
     this.cur = {}; for (const c of COLS) this.cur[c] = C(0); this.cur.sunDir = V(0, 1, 0); this.sky = A.sky(PAL.dawn); this.sea = A.cloudSea(); this.fogRef = { value: .5 };
     this.clock = A.giantClock({ fogRef: this.fogRef }); this.clock.scale.setScalar(2.1); this.clockOff = V(40, 74, -640); { const q = this.halo = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { c: { value: C(0xffffff) }, k: { value: 0 }, bm: { value: 0 }, uTime: U.uTime }, vertexShader: 'varying vec2 u; void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u; uniform vec3 c; uniform float k,bm,uTime; void main(){ float r=length(u), f=pow(max(0.,1.-r),2.4)+.9*exp(-r*r*120.); float a=atan(u.y,u.x); f+=pow(max(0.,1.-r),2.)*.35*pow(.5+.5*sin(a*9.+uTime*.12)*sin(a*5.-uTime*.07),2.); float b=exp(-abs(u.x)*(16.+u.y*9.))*smoothstep(-.12,.05,u.y)*(1.-smoothstep(.55,1.,u.y)); gl_FragColor=vec4(c*(f*k+b*bm),1.); }' })); q.position.z = 20; q.frustumCulled = false; this.clock.add(q); } s.add(this.sky, this.sea, this.clock); this.clock.traverse((o) => { o.renderOrder ||= 40; });
-    this.sun = new THREE.DirectionalLight(); this.sun.castShadow = true; Object.assign(this.sun.shadow, { bias: -.0006, normalBias: .06, radius: 2.5 }); s.add(this.sun, this.sun.target); // only casts the shadow: the colours of the light are in U
+    this.sun = new THREE.DirectionalLight(); this.sun.castShadow = true; this.sun.shadow.camera.layers.enable(1); s.matrixWorldAutoUpdate = false; this.batch = new Batch(r, s); Object.assign(this.sun.shadow, { bias: -.0006, normalBias: .06, radius: 2.5 }); s.add(this.sun, this.sun.target); // only casts the shadow: the colours of the light are in U
     const sc = this.sun.shadow.camera; Object.assign(sc, { left: -25, right: 25, top: 25, bottom: -25, near: 1, far: 190 });
     this.sun.shadow.mapSize.setScalar(this.weak ? 1536 : 2048); this.reach = 25;
     this.fx = { flash: 0, flashC: C(0xffffff), rew: 0, hurt: 0, low: 0, sat: 1, fade: 0, dark: 0, ca: 0, bars: 0 }; this.wv = null; this.wvC = V(0, 0, 0); this._w = V(0, 0, 0);
@@ -73,7 +74,7 @@ export class Engine {
     this.auto = !q; this.half = 0; this.maxScale = 1; this.cool = 0; this.ft.length = 0; const n = s?.s > 0 ? { s: Math.min(1, s.s + .07), d: Math.max(0, Math.min(2, s.d | 0) - 1) } : null, [k, a, d] = [n ? [n.s, n.s < .72 ? 2 : 4, n.d] : [this.weak ? .82 : 1, 4, 0], [1, 4, 0], [.6, 2, 2], [.8, 2, 1]][q]; this.scale = k; this.msaa = a; this.setDetail(!q && this.phone ? Math.max(1, d) : d); this.resize(true);
   }
   warm() { // draw everything once, hidden things too, while the screen is dark: a shader that is first needed in a fight stops the picture
-    const hid = [], cul = []; this.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } if (o.frustumCulled) { cul.push(o); o.frustumCulled = false; } }); this.r.shadowMap.needsUpdate = true; this.r.setRenderTarget(this.rt); this.r.render(this.scene, this.cam); this.r.setRenderTarget(null); for (const o of hid) o.visible = false; for (const o of cul) o.frustumCulled = true; this.n = 0;
+    const hid = [], cul = []; this.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } if (o.frustumCulled) { cul.push(o); o.frustumCulled = false; } }); this.look(true, true); this.r.setRenderTarget(this.rt); this.r.render(this.scene, this.cam); this.r.setRenderTarget(null); for (const o of hid) o.visible = false; for (const o of cul) o.frustumCulled = true; this.n = 0;
   }
   pace(raw) { // screens of 120 Hz and more would only heat the phone: draw about 60 a second, or a steady 30 if nothing else helps
     (this.rw ??= []).push(raw); if (this.rw.length >= 40) { const m = this.rw.sort((a, b) => a - b)[20]; this.rw.length = 0; this.hz = Math.min(this.hz ?? 1, m); } const n = Math.max(1, Math.round(.0167 / Math.max(.003, this.hz ?? .0167) - .1)) * (this.half ? 2 : 1); return (this.pn = (this.pn ?? 0) + 1) % n === 0;
@@ -90,10 +91,11 @@ export class Engine {
   }
   render(t) { if (this.lost) return; this.probe?.begin(); this.draw(t); this.probe?.end(); }
   back() { this.lost = false; this.wv = null; this.mOut.uniforms.wr.value = 9; this.old?.dispose(); this.old = null; this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.n = 0; this.resize(true); this.warm(); } // the graphics card is here again, with nothing in its memory
+  look(sh, all) { this.scene.updateMatrixWorld(); this.r.shadowMap.needsUpdate = sh; this.batch.update(this.cam, sh ? this.sun : null, all); } // where everything stands, and what of it can be seen
   draw(t) {
     const r = this.r, f = this.fx, o = this.mOut.uniforms, c = this.cam; U.uTime.value = t; U.uCam.value.copy(c.position); this.clock.position.set(c.position.x + this.clockOff.x, U.uSeaY.value + 34 + this.clockOff.y, c.position.z + this.clockOff.z);
     U.uSm.value.setFromMatrix4(this.sun.shadow.matrix); U.uF.value.set(0, .4472, .8944).applyQuaternion(c.quaternion); this.sea.userData.cull(c); this.halo.material.uniforms.k.value = (this.haloK ?? 0) * (U.uDim.value > 0 ? .3 : 1); r.info.reset();
-    r.shadowMap.needsUpdate = !this.detail || this.n++ % 2 === 0; r.setRenderTarget(this.rt); r.render(this.scene, c); let src = this.rt; this.bl.forEach((b, i) => { this.mDown.uniforms.t.value = src.texture; this.mDown.uniforms.px.value.set(1 / src.width, 1 / src.height); this.mDown.uniforms.first.value = i ? 0 : 1; this.blit(this.mDown, b); src = b; });
+    this.look(!this.detail || this.n++ % 2 === 0); r.setRenderTarget(this.rt); r.render(this.scene, c); let src = this.rt; this.bl.forEach((b, i) => { this.mDown.uniforms.t.value = src.texture; this.mDown.uniforms.px.value.set(1 / src.width, 1 / src.height); this.mDown.uniforms.first.value = i ? 0 : 1; this.blit(this.mDown, b); src = b; });
     for (let i = this.bl.length - 1; i > 0; i--) { this.mUp.uniforms.t.value = this.bl[i].texture; this.mUp.uniforms.px.value.set(1 / this.bl[i].width, 1 / this.bl[i].height); this.mUp.uniforms.k.value = .85; this.blit(this.mUp, this.bl[i - 1], false); }
     if (this.wv) { const q = this.wv; q.t += q.last === null ? 0 : clamp(t - q.last, 0, .05); q.last = t; const p = q.t / q.d; if (p >= 1) { this.wv = null; o.wr.value = 9; } else { const v = this._w.copy(this.wvC).project(c); o.wo.value.set(clamp(v.x * .5 + .5, .1, .9), clamp(v.y * .5 + .5, .1, .9)); o.wr.value = p ** 1.7 * (c.aspect + .35) + .02; o.old.value = this.old.texture; } }
     o.t.value = this.rt.texture; o.b.value = this.bl[0].texture; o.ex.value = this.cur.exp; o.flash.value.set(f.flashC.r, f.flashC.g, f.flashC.b, clamp(f.flash)); for (const k of ['rew', 'hurt', 'low', 'sat', 'fade', 'dark', 'ca']) o[k].value = f[k]; o.time.value = t % 1000; o.asp.value = c.aspect; this.blit(this.mOut, null);

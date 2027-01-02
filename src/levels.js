@@ -138,7 +138,7 @@ export function gym(G) {
     for (const k of list) if (k === 'twin') Twin.pair(f(Twin), f(Twin)); else if (k === 'gun') f(Guard, { gun: 1, hp: 40 }); else f(mk[k]); G.audio.sfx('warn', .6);
   };
   L.dismiss = () => { G.cancelAnchor(false); const out = L.foes.filter((f) => f.kind !== 'dummy'); for (const f of out) { f.vanish(); f.g.traverse((o) => { o.geometry?.dispose(); }); } L.foes = L.foes.filter((f) => !out.includes(f)); G.foes = G.foes.filter((f) => !out.includes(f)); G.hz = []; G.shots = []; };
-  L.far(5, -20, -160); L.flush(); L.thin(); L.foes.forEach((f) => f.show(0)); return L;
+  L.far(5, -20, -160); L.flush(); L.thin(); L.pack(); L.foes.forEach((f) => f.show(0)); return L;
 }
-export function build(G, n, o) { const L = new Stage(G, n, o); L.zone('a'); L.start = LV[n](L); L.flush(); L.g = L.root; L.zn = null; if (n) { const q = L.foe(Dummy, L.start, -5, -.6, { see: 8, yaw: 1.2 }); q.school = 1; } /* a quiet corner: try the new move before you need it */ L.far(9, -20, -420); L.flush(); L.thin(); L.foes.forEach((f) => f.show(0)); const e = L.rest ?? L.isl.at(-1); L.end = e ? [e.x, e.y, e.z] : null; return L; }
+export function build(G, n, o) { const L = new Stage(G, n, o); L.zone('a'); L.start = LV[n](L); L.flush(); L.g = L.root; L.zn = null; if (n) { const q = L.foe(Dummy, L.start, -5, -.6, { see: 8, yaw: 1.2 }); q.school = 1; } /* a quiet corner: try the new move before you need it */ L.far(9, -20, -420); L.flush(); L.thin(); L.pack(); L.foes.forEach((f) => f.show(0)); const e = L.rest ?? L.isl.at(-1); L.end = e ? [e.x, e.y, e.z] : null; return L; }
 export { Stage };

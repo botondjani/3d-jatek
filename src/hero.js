@@ -19,7 +19,7 @@ function capeWrite(arr, p) {
     arr[n++] = -Math.cos(a) * rad - p.wz * k + Math.cos(v * 6 + u * 4 + p.ph) * p.wave * 1.2 * k;
   }
 }
-const cache = new Map(), once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+const cache = new Map(), once = (k, f) => { if (!cache.has(k)) { const g = f(); for (const q of [g, ...Object.values(g)]) if (q?.isBufferGeometry) q.keep = 1; cache.set(k, g); } return cache.get(k); };
 function parts(cloth, tunic) {
   return once(`p${cloth}${tunic}`, () => {
     const lt = 0x6a4636, dk = C(tunic).multiplyScalar(.6), hp = [], hi = [], nu = 14, nv = 8; for (let b = 0; b <= nv; b++) for (let a = 0; a <= nu; a++) { const v = b / nv, t = (a / nu * 2 - 1) * lerp(2.45, 3.13, smooth(.55, 1, v)), y = v * .47 - .06, r0 = Math.sqrt(Math.max(0, 1 - Math.max(0, (v - .28) / .72) ** 2.2)) * .245 + .003, back = lerp(Math.cos(t) * .5 + .5, 1, smooth(.5, 1, v)); hp.push(Math.sin(t) * r0 * .96, y + back * v * .04 - (1 - back) * v * .02, -Math.cos(t) * r0 * 1.06 - back * v * v * .15 + (1 - back) * .055 * Math.sin(v * 3.1)); }
