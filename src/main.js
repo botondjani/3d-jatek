@@ -15,6 +15,7 @@ import { Perf } from './perf.js';
 import { read, write, pack, unpack } from './save.js';
 import { t, msg, shardMsg, lang, SHARDS } from './story.js';
 const { lerp, clamp, smooth, U, V } = A; const PI = Math.PI;
+Math.hypot = (a, b = 0, c = 0) => Math.sqrt(a * a + b * b + c * c); // the built-in one is slow and litters
 const canvas = document.getElementById('c'), lost = document.getElementById('lost'); let eng; try { eng = new Engine(canvas); } catch (e) { lang.hu = /^hu/i.test(navigator.language || 'hu'); lost.firstChild.textContent = t('nogl'); lost.classList.add('on'); throw e; }
 const input = new Input(canvas), audio = new Audio(), ui = new UI(); Object.assign(ui, { input, audio }); const touch = new Touch(input, document.getElementById('tp')); let windowed = false; // a phone player who asked for no full screen
 const six = () => [0, 0, 0, 0, 0, 0], fresh = () => ({ seen: ['', '', '', '', '', ''], lvl: 0, cp: 0, weapon: 'sword', shards: [], grains: [], gifts: [], loops: 0, deaths: 0, ng: 0, truth: 0, won: 0, on: 0, max: 0, run: { t: six(), p: six(), k: six(), b: six(), joint: 0, power: 0 } }); // run: per island the seconds, and the falls on the way, to the keeper, to the memory
