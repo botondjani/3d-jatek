@@ -98,7 +98,7 @@ export class Engine {
     const d = this._d ??= V(0, 1, 0); d.copy(this.cur.sunDir); d.y = Math.max(d.y, .42); d.normalize(); U.uL.value.copy(d); const k = this.reach * 2 / this.sun.shadow.mapSize.x * 4; const x = Math.round(p.x / k) * k, y = Math.round(p.y / k) * k, z = Math.round(p.z / k) * k; this.sun.target.position.set(x, y, z); this.sun.position.set(x, y, z).addScaledVector(d, 90);
   }
   render(t) { if (this.lost) return; this.probe?.begin(); this.draw(t); this.probe?.end(); }
-  back() { this.lost = false; this.wv = null; this.mOut.uniforms.wr.value = 9; this.old?.dispose(); this.old = null; this.shade(); this.resize(true); this.warm(); } // the graphics card is here again, with nothing in its memory
+  back() { this.lost = false; this.wv = null; this.mOut.uniforms.wr.value = 9; this.old?.dispose(); this.old = null; this.batch.lead(); this.shade(); this.resize(true); this.warm(); } // the graphics card is here again, with nothing in its memory
   shade() { // the shadow picture: 16 bits of depth and nothing else, a quarter of what it would take by itself
     const s = this.sun.shadow, m = s.mapSize.x, p = this.r.properties, gl = this.r.getContext(); s.map?.depthTexture?.dispose(); s.map?.dispose(); const t = s.map = new THREE.WebGLRenderTarget(m, m, { format: THREE.RedFormat }), d = t.depthTexture = new THREE.DepthTexture(m, m, THREE.UnsignedShortType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; this.n = 0; s.camera.updateProjectionMatrix();
     this.r.initRenderTarget(t); this.r.setRenderTarget(t); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.deleteTexture(p.get(t.texture).__webglTexture); this.r.setRenderTarget(null);

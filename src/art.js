@@ -10,7 +10,7 @@ const C = (h) => new THREE.Color(h);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---------- shared atmosphere ----------
-export const U = {
+export const U = { uPt: { value: new THREE.Vector4() }, uPtC: { value: new THREE.Color(0) },
   uSun: { value: V(0, 1, 0) }, uFog: { value: C(0xffffff) }, uFogSun: { value: C(0xffffff) },
   uDen: { value: 0.004 }, uRim: { value: C(0xffffff) }, uSeaY: { value: -30 }, uTime: { value: 0 }, uWind: { value: 1 },
   uHi: { value: C(0xffffff) }, uLo: { value: C(0x8888aa) }, uCam: { value: V(0, 0, 0) }, uPl: { value: V(0, -999, 0) }, uDim: { value: 0 }, uDimC: { value: V(0, 0, 0) },
@@ -102,7 +102,7 @@ export function lit({ metal, live, soft, cut, sway = 0, hem, tint = true, batch,
       #endif
     }`;
   const fs = `${def}#include <common>
-    ${vary}${par}${LIT}${STILL} uniform vec3 uPl; uniform float uOwn; uniform bool receiveShadow; uniform mat3 uSm; ${hem ? 'uniform vec3 uHemC; uniform float uHemK;' : ''}
+    ${vary}${par}${LIT}${STILL} uniform vec3 uPl,uPtC; uniform vec4 uPt; uniform float uOwn; uniform bool receiveShadow; uniform mat3 uSm; ${hem ? 'uniform vec3 uHemC; uniform float uHemK;' : ''}
     #include <shadowmap_pars_fragment>
     float ign(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); }
     float shade(vec3 b){
@@ -128,6 +128,7 @@ export function lit({ metal, live, soft, cut, sway = 0, hem, tint = true, batch,
       #endif
       #endif
       float nl=dot(N,uL),r=1.-abs(dot(N,V)); if(nl>0.){ float s=shade(N*.06); if(s>0.) c+=beam(N,V,uL,uLc,vA,nl)*s; }
+      if(uPt.w>0.){ vec3 l=uPt.xyz-vWP; float q=dot(l,l),e=max(1.-q*q/(uPt.w*uPt.w*uPt.w*uPt.w),0.); l/=sqrt(q); nl=dot(N,l); if(nl>0.&&e>0.) c+=beam(N,V,l,uPtC*(e*e/max(q,.01)),vA,nl); } /* the one lamp a memory may have */
       #ifdef METAL
       nl=dot(N,uF); if(nl>0.) c+=beam(N,V,uF,uFc,vA,nl); c+=gloss(N,V,vA);
       #endif
@@ -145,7 +146,7 @@ const raw = (o, key) => { const m = new THREE.ShaderMaterial(o); m.customProgram
 export const glowBatch = (side) => raw({ side, uniforms: U, vertexShader: `${FETCH} flat varying vec3 vC; void main(){ vec3 vWP; ${PLACE} vC=tx(3).rgb; }`, fragmentShader: 'flat varying vec3 vC; void main(){ gl_FragColor=vec4(vC,1.); }' }, 'glow');
 export const DEPTH = (side) => raw({ side, uniforms: U, vertexShader: `${FETCH} void main(){ vec3 vWP; ${PLACE} }`, fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }' }, 'depth');
 const GHOST = `vec3 n=normalize(cross(dFdx(vV),dFdy(vV))); float f=1.-abs(dot(n,normalize(vV))); float l=.5+.5*dot(n,normalize((viewMatrix*vec4(uSun,0.)).xyz)); float scan=.85+.15*sin(vWP.y*34.-uTime*6.); vec3 c=uC*(.22+.45*l+1.7*pow(f,2.2))*scan*uK; gl_FragColor=vec4(c,(.42+.5*pow(f,1.5))*uA);`;
-export const ghostBatch = (side) => raw({ transparent: true, side, uniforms: U, vertexShader: `${FETCH} varying vec3 vWP,vV; flat varying vec3 uC; flat varying vec2 uq; void main(){ ${PLACE} vV=(viewMatrix*vec4(vWP,1.)).xyz; vec4 q=tx(3); uC=q.rgb; uq=vec2(q.a,tx(4).x); }`, fragmentShader: `varying vec3 vWP,vV; flat varying vec3 uC; flat varying vec2 uq; uniform vec3 uSun; uniform float uTime; void main(){ float uK=uq.x,uA=uq.y; ${GHOST} }` }, 'ghost');
+export const ghostBatch = () => raw({ transparent: true, side: 2, forceSinglePass: true, uniforms: U, vertexShader: `${FETCH} varying vec3 vWP,vV; flat varying vec3 uC; flat varying vec2 uq; flat varying float uSd; void main(){ ${PLACE} vV=(viewMatrix*vec4(vWP,1.)).xyz; vec4 q=tx(3); uC=q.rgb; vec4 e=tx(4); uq=vec2(q.a,e.x); uSd=e.y; }`, fragmentShader: `varying vec3 vWP,vV; flat varying vec3 uC; flat varying vec2 uq; flat varying float uSd; uniform vec3 uSun; uniform float uTime; void main(){ if(gl_FrontFacing==(uSd<0.)) discard; float uK=uq.x,uA=uq.y; ${GHOST} }` }, 'ghost');
 export function ghostMat(color, k = 1) {
   const m = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { ...U, uC: { value: C(color) }, uK: { value: k }, uA: { value: 1 } },
     vertexShader: `varying vec3 vWP,vV; void main(){ vec4 w=modelMatrix*vec4(position,1.); vWP=w.xyz; vec4 mv=viewMatrix*w; vV=mv.xyz; gl_Position=projectionMatrix*mv; }`, fragmentShader: `varying vec3 vWP,vV; uniform vec3 uC,uSun; uniform float uK,uA,uTime; void main(){ ${GHOST} }` }); m.gh = 1; return m;

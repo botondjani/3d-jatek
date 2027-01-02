@@ -31,7 +31,7 @@ export const MOVES = {
   },
   // ---------- spells ----------
   stepMagic(dt) { // tap: a bolt. Hold: the great spell, on the ground a frost, in the air a vortex
-    const p = this.p, I = this.input; p.castT = Math.max(0, (p.castT ?? 0) - dt); if (I.hit('magic')) p.mH = 0; if (p.mH == null) return; const big = p.gr || !this.abil.vortex ? 'freeze' : 'vortex', can = this.abil[big] && p.mp >= 2;
+    const p = this.p, I = this.input; p.castT = Math.max(0, (p.castT ?? 0) - dt); if (I.hit('great') && this.abil.vortex && p.mp >= 2) { p.mH = null; this.spend(2); this.note({ k: 'vortex', at: this.vortex(p) }); return; } /* a phone: held in the air */ if (I.hit('magic')) p.mH = 0; if (p.mH == null) return; const big = p.gr || !this.abil.vortex ? 'freeze' : 'vortex', can = this.abil[big] && p.mp >= 2;
     if (!I.held('magic')) { p.mH = null; if (this.spend(1)) { this.bolt(p); this.note({ k: 'bolt' }); } return; }
     p.mH += dt; if (can && p.mH > .06) { const h = this.rig.Hl.getWorldPosition(this._h ??= V(0, 0, 0)), a = Math.random() * TAU, c = big === 'freeze' ? ICE : VOID; this.fx.spawn({ x: h.x + Math.sin(a) * .7, y: h.y + (Math.random() - .5) * .9, z: h.z + Math.cos(a) * .7, vx: -Math.sin(a) * 3.4, vz: -Math.cos(a) * 3.4, c, l: .2, s: .05, k: 3 }); }
     if (p.mH > .3 && can) { p.mH = null; this.spend(2); const at = this[big](p); this.note({ k: big, at }); }
