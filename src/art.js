@@ -14,6 +14,7 @@ export const U = {
   uSun: { value: V(0, 1, 0) }, uFog: { value: C(0xffffff) }, uFogSun: { value: C(0xffffff) },
   uDen: { value: 0.004 }, uRim: { value: C(0xffffff) }, uSeaY: { value: -30 }, uTime: { value: 0 }, uWind: { value: 1 },
   uHi: { value: C(0xffffff) }, uLo: { value: C(0x8888aa) }, uCam: { value: V(0, 0, 0) }, uPl: { value: V(0, -999, 0) }, uDim: { value: 0 }, uDimC: { value: V(0, 0, 0) },
+  uL: { value: V(0, 1, 0) }, uLc: { value: C(0) }, uF: { value: V(0, 0, 1) }, uFc: { value: C(0) }, uHs: { value: C(0) }, uHg: { value: C(0) }, uSm: { value: new THREE.Matrix3() }, // sun, the soft light from behind the camera, sky and ground
 };
 // the still world: colour goes out of everything within uDim of uDimC, near things turn to silver, far ones and the sky to ink. What glows keeps its light
 const STILL = `uniform float uDim; uniform vec3 uDimC;
@@ -24,37 +25,112 @@ uniform vec3 uSun,uFog,uFogSun,uRim; uniform float uDen,uSeaY,uFogMul; varying v
 vec3 atmos(vec3 c){ vec3 d=vWP-cameraPosition; float L=length(d); d/=L;
  float f=1.-exp(-L*uDen*uFogMul); f=max(f,smoothstep(uSeaY+26.,uSeaY-4.,vWP.y)*.9*min(1.,uFogMul));
  float s=pow(max(dot(d,uSun),0.),5.); return mix(c,mix(uFog,uFogSun,s),f);} `;
+// What is lit is worked out once for each face, not once for each pixel: every triangle is flat, so its own light never changes across it. Only what depends on
+// where you look from (sheen, rim) and the shadow is left for the pixel. A face keeps its normal and colour in its leading vertex (flat varyings), so neighbours can share the rest: see slim()
+const LIT = `uniform vec3 uL,uLc,uF,uFc,uHs,uHg,uRim,emissive; uniform float uRimK,uMe,uRo;
+float fres(float vh){ return exp2((-5.55473*vh-6.98316)*vh); }
+#ifdef METAL
+vec2 dfg(float nv){ vec4 r=uRo*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04); return vec2(-1.04,1.04)*(min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y)+r.zw; }
+vec3 lobe(vec3 f,vec2 e){ vec3 s=f*e.x+e.y,a=f*.952381+.047619; float m=1.-e.x-e.y; return s+s*a*m/(1.-m*a); }
+vec3 gloss(vec3 N,vec3 V,vec3 alb){ vec2 e=dfg(max(dot(N,V),0.)); float a=uRo*uRo,t=2.*a/(1.+a),x=normalize(mix(reflect(-V,N),N,a*a)).y; /* the sky and the ground, mirrored */ return mix(uHg,uHs,x*.5/sqrt(x*x+t*t*(1.-x*x))+.5)*RECIPROCAL_PI*mix(lobe(vec3(.04),e),lobe(alb,e),uMe); }
+vec3 beam(vec3 N,vec3 V,vec3 L,vec3 c,vec3 alb,float nl){ vec3 h=normalize(L+V); float nv=max(dot(N,V),0.),nh=max(dot(N,h),0.),k=fres(max(dot(V,h),0.)),a=uRo*uRo*uRo*uRo,d=nh*nh*(a-1.)+1.; vec2 e=dfg(nv);
+ vec3 F0=mix(vec3(.04),alb,uMe); return c*(nl*RECIPROCAL_PI)*((F0+(1.-F0)*k)*(a/(d*d)*.5/max(nl*sqrt(a+(1.-a)*nv*nv)+nv*sqrt(a+(1.-a)*nl*nl),1e-6))*(1.+F0*(1./(e.x+e.y)-1.))+alb*((1.-uMe)*(.96-.96*k))); }
+#else
+vec3 beam(vec3 N,vec3 V,vec3 L,vec3 c,vec3 alb,float nl){ vec3 h=normalize(L+V); float nv=max(dot(N,V),0.),nh=max(dot(N,h),0.),f=.04+.96*fres(dot(V,h)),d=1.-.4003*nh*nh; return c*(nl*RECIPROCAL_PI)*(alb*(1.-f)+f*.29985/(d*d*max(mix(2.*nl*nv,nl+nv,.7744),1e-4))); }
+#endif
+vec3 base(vec3 N,vec3 V,vec3 alb){ vec3 c=mix(uHg,uHs,.5*N.y+.5)*RECIPROCAL_PI*alb;
+#ifdef METAL
+ vec2 e=dfg(max(dot(N,V),0.)); float s=.04*e.x+e.y,m=1.-e.x-e.y; c*=(1.-uMe)*(1.-s-s*.0857/(1.-m*.0857)*m);
+#else
+ c*=.955; float nl=dot(N,uF); if(nl>0.) c+=beam(N,V,uF,uFc,alb,nl);
+#endif
+ return c+emissive; }
+float edge(vec3 N){ return uRimK*(.35+.65*max(0.,dot(N,uS)+.35))*(1.-smoothstep(.35,.85,abs(N.y))); }
+`.replaceAll('uS)', 'uSun)');
+const TAP = Array.from({ length: 5 }, (_, i) => { const r = Math.sqrt((i + .5) / 5), a = i * 2.399963229728653; return `texture(directionalShadowMap[0],vec3(q.xy+m*vec2(${(Math.cos(a) * r).toFixed(6)},${(Math.sin(a) * r).toFixed(6)}),q.z))`; }).join('+');
 export function mat(o = {}) {
-  const { rim = 0.35, fogMul = 1, sway = 0, hem = null, cut = false, own = 0, ...rest } = o; const fm = typeof fogMul === 'object' ? fogMul : { value: fogMul }; if (rest.vertexColors === undefined && rest.map) rest.vertexColors = false;
-  const { roughness: ro = .88, metalness: me = 0, ...plain } = rest, dull = !me && ro >= .85; // stone, cloth, grass: the same light as the standard model, without its tables and the terms that are nothing here
-  const m = dull ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, ...plain }) : new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, ...rest, roughness: ro, metalness: me });
-  m.onBeforeCompile = (s) => {
-    if (dull) s.fragmentShader = s.fragmentShader.replace('#include <lights_lambert_pars_fragment>', THREE.ShaderChunk.lights_lambert_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', `if (dotNL > 0.) { vec3 h = normalize( directLight.direction + geometryViewDir ); float nv = saturate( dot( geometryNormal, geometryViewDir ) ), nh = dot( geometryNormal, h ), f = .04 + .96 * exp2( ( -5.55473 * dot( geometryViewDir, h ) - 6.98316 ) * dot( geometryViewDir, h ) ), d = 1. - .4003 * nh * nh; reflectedLight.directDiffuse += irradiance * RECIPROCAL_PI * ( material.diffuseColor * ( 1. - f ) + f * .5997 / ( d * d ) * .5 / max( mix( 2. * dotNL * nv, dotNL + nv, .7744 ), 1e-4 ) ); }`).replace('irradiance * BRDF_Lambert( material.diffuseColor )', 'irradiance * BRDF_Lambert( material.diffuseColor ) * .955'));
-    Object.assign(s.uniforms, U, { uFogMul: fm, uRimK: { value: rim }, uOwn: { value: own } }, hem ? { uHemC: hem.c, uHemK: hem.k } : {});
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime,uWind;')
-      .replace('#include <common>', hem ? '#include <common>\nattribute float aV; varying float vHem;' : '#include <common>')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        ${hem ? 'vHem=aV;' : ''}
-        ${sway ? `{ vec4 q=vec4(transformed,1.); 
-        #ifdef USE_INSTANCING
-        q=instanceMatrix*q;
-        #endif
-        float k=max(transformed.y,0.)*${sway.toFixed(3)}; transformed.x+=k*uWind*(.6+.6*sin(uTime*1.7+q.x*.35+q.z*.27)); transformed.z+=k*uWind*.4*cos(uTime*1.3+q.x*.2);}` : ''}`)
-      .replace('#include <project_vertex>', `#include <project_vertex>
-        { vec4 q=vec4(transformed,1.);
-        #ifdef USE_INSTANCING
-        q=instanceMatrix*q;
-        #endif
-        vWP=(modelMatrix*q).xyz; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRimK,uOwn; uniform vec3 uPl;' + (hem ? 'uniform vec3 uHemC; uniform float uHemK; varying float vHem;' : '') + FOG_FN)
-      .replace('#include <clipping_planes_fragment>', cut ? `#include <clipping_planes_fragment>
-        { vec3 d=uPl-cameraPosition; float t=dot(vWP-cameraPosition,d)/dot(d,d); if(t>0.&&t<.86){ float e=distance(vWP,cameraPosition+d*t); if(smoothstep(.75,1.7,e)<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; } }` : '#include <clipping_planes_fragment>')
-      .replace('#include <opaque_fragment>', `{ float r=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),3.); 
-        vec3 sd=normalize((viewMatrix*vec4(uSun,0.)).xyz); r*=.35+.65*max(0.,dot(normalize(normal),sd)+.35); r*=1.-smoothstep(.35,.85,abs((vec4(normalize(normal),0.)*viewMatrix).y)); outgoingLight+=uRim*r*uRimK; ${hem ? 'float hb=smoothstep(.03,.012,abs(vHem-.885))+.8*smoothstep(.016,.006,abs(vHem-.79)); outgoingLight+=uHemC*uHemK*hb;' : ''} }
-        #include <opaque_fragment>
-        gl_FragColor.rgb=mix(still(atmos(gl_FragColor.rgb),distance(vWP,uDimC),smoothstep(18.,170.,distance(vWP,cameraPosition))),atmos(gl_FragColor.rgb),uOwn);`);
-  };
-  m.customProgramCacheKey = () => `a${dull ? 'd' : ''}${sway}${hem ? 'h' : ''}${cut ? 'c' : ''}`;
+  const { rim = 0.35, fogMul = 1, sway = 0, hem = null, cut = false, own = 0, roughness: ro = .88, metalness: me = 0, flatShading = true, ...rest } = o, fm = typeof fogMul === 'object' ? fogMul : { value: fogMul }, tint = rest.vertexColors !== false;
+  const metal = me > 0 || ro < .85, live = !!hem, soft = !flatShading, m = new THREE.MeshLambertMaterial({ ...rest, vertexColors: false }); m.lit = true;
+  const def = `${metal ? '#define METAL\n' : ''}${live ? '#define LIVE\n' : ''}${soft ? '#define SOFT\n' : ''}${cut ? '#define CUT\n' : ''}#define FL ${soft || live ? '' : 'flat'}\n`;
+  const vary = `varying vec3 vWP; varying vec4 vFog; FL varying vec3 vA;
+    #ifdef LIVE
+    varying float vHem;
+    #else
+    FL varying vec3 vN,vB; FL varying float vR;
+    #endif
+    uniform vec3 uSun; `;
+  const vs = `${def}#include <common>
+    #include <shadowmap_pars_vertex>
+    ${vary}${LIT} ${tint ? 'attribute vec4 color;' : ''} uniform vec3 diffuse,uFog,uFogSun; uniform float uTime,uWind,uDen,uSeaY,uFogMul;
+    #ifdef LIVE
+    attribute float aV;
+    #endif
+    void main(){ vec4 p=vec4(position,1.); ${sway ? `{ vec4 q=p;
+      #ifdef USE_INSTANCING
+      q=instanceMatrix*q;
+      #endif
+      float k=max(position.y,0.)*${sway.toFixed(3)}; p.x+=k*uWind*(.6+.6*sin(uTime*1.7+q.x*.35+q.z*.27)); p.z+=k*uWind*.4*cos(uTime*1.3+q.x*.2); }` : ''}
+      vec3 n=normal;
+      #ifdef USE_INSTANCING
+      mat3 im=mat3(instanceMatrix); n=im*(n/vec3(dot(im[0],im[0]),dot(im[1],im[1]),dot(im[2],im[2]))); p=instanceMatrix*p;
+      #endif
+      vec4 w=modelMatrix*p; vWP=w.xyz; gl_Position=projectionMatrix*(modelViewMatrix*p); vec3 N=normalize((vec4(normalMatrix*n,0.)*viewMatrix).xyz);
+      #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+      vDirectionalShadowCoord[0]=directionalShadowMatrix[0]*w;
+      #endif
+      vec3 alb=diffuse${tint ? '*color.rgb*(color.a*color.a)' : ''};
+      #ifdef USE_INSTANCING_COLOR
+      alb*=instanceColor.rgb;
+      #endif
+      vec3 d=vWP-cameraPosition; float D=length(d); d/=D; float f=1.-exp(-D*uDen*uFogMul); f=max(f,smoothstep(uSeaY+26.,uSeaY-4.,vWP.y)*.9*min(1.,uFogMul)); vFog=vec4(mix(uFog,uFogSun,pow(max(dot(d,uSun),0.),5.))*f,1.-f);
+      #ifdef LIVE
+      vA=alb; vHem=aV;
+      #else
+      #ifndef SOFT
+      if(dot(N,d)>0.) N=-N;
+      #endif
+      vec3 c=base(N,-d,alb); float nl=max(dot(N,uL),0.);
+      #ifdef SOFT
+      vA=c; vB=beam(N,-d,uL,uLc,alb,nl); vN=N*.06;
+      #else
+      vA=alb; vB=c; vN=N;
+      #endif
+      vR=edge(N);
+      #endif
+    }`;
+  const fs = `${def}#include <common>
+    ${vary}${LIT}${STILL} uniform vec3 uPl; uniform float uOwn; uniform bool receiveShadow; uniform mat3 uSm; ${hem ? 'uniform vec3 uHemC; uniform float uHemK;' : ''}
+    #include <shadowmap_pars_fragment>
+    float ign(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); }
+    float shade(vec3 b){
+      #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+      if(receiveShadow){ vec3 q=vDirectionalShadowCoord[0].xyz+uSm*b; q.z+=directionalLightShadows[0].shadowBias;
+        if(q.x>=0.&&q.x<=1.&&q.y>=0.&&q.y<=1.&&q.z<=1.){ float a=ign()*6.283185,c=cos(a)*directionalLightShadows[0].shadowRadius/directionalLightShadows[0].shadowMapSize.x,s=sin(a)*directionalLightShadows[0].shadowRadius/directionalLightShadows[0].shadowMapSize.x; mat2 m=mat2(c,s,-s,c); return (${TAP})*.2; } }
+      #endif
+      return 1.; }
+    void main(){
+      #ifdef CUT
+      { vec3 d=uPl-cameraPosition; float t=dot(vWP-cameraPosition,d)/dot(d,d); if(t>0.&&t<.86){ float e=distance(vWP,cameraPosition+d*t); if(smoothstep(.75,1.7,e)<ign()) discard; } }
+      #endif
+      #ifdef SOFT
+      vec3 c=vA; if(vB.g>.002) c+=vB*shade(vN);
+      #else
+      vec3 V=normalize(cameraPosition-vWP);
+      #ifdef LIVE
+      vec3 N=normalize(cross(dFdx(vWP),dFdy(vWP))); if(dot(N,V)<0.) N=-N; vec3 c=base(N,V,vA); float R=edge(N);
+      #else
+      vec3 N=vN,c=vB; float R=vR;
+      #endif
+      float nl=dot(N,uL),r=1.-abs(dot(N,V)); if(nl>0.){ float s=shade(N*.06); if(s>0.) c+=beam(N,V,uL,uLc,vA,nl)*s; }
+      #ifdef METAL
+      nl=dot(N,uF); if(nl>0.) c+=beam(N,V,uF,uFc,vA,nl); c+=gloss(N,V,vA);
+      #endif
+      c+=uRim*(r*r*r*R);
+      #endif
+      ${hem ? 'c+=uHemC*uHemK*(smoothstep(.03,.012,abs(vHem-.885))+.8*smoothstep(.016,.006,abs(vHem-.79)));' : ''}
+      c=c*vFog.a+vFog.rgb; if(uDim>0.&&uOwn<.5) c=still(c,distance(vWP,uDimC),smoothstep(18.,170.,distance(vWP,cameraPosition))); gl_FragColor=vec4(c,1.); }`;
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U, { uFogMul: fm, uRimK: { value: rim }, uOwn: { value: own }, uMe: { value: me }, uRo: { value: ro } }, hem ? { uHemC: hem.c, uHemK: hem.k } : {}); s.vertexShader = vs; s.fragmentShader = fs; };
+  m.customProgramCacheKey = () => `a${metal ? 'm' : ''}${sway}${soft ? 's' : ''}${hem ? 'h' : ''}${cut ? 'c' : ''}${tint ? '' : 'n'}`;
   return m;
 }
 export function ghostMat(color, k = 1) {
