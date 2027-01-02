@@ -79,6 +79,7 @@ export class Engine {
     this.auto = !q; this.half = 0; this.maxScale = 1; this.cool = 0; this.ft.length = 0; const n = s?.s > 0 ? { s: Math.min(1, s.s + .07), d: Math.max(0, Math.min(2, s.d | 0) - 1) } : null, [k, a, d] = [n ? [n.s, n.s < .72 ? 2 : 4, n.d] : [this.weak ? .82 : 1, 4, 0], [1, 4, 0], [.6, 2, 2], [.8, 2, 1]][q]; this.scale = this.top = k; this.msaa = a; this.setDetail(!q && this.phone ? Math.max(1, d) : d); this.resize(true);
   }
   warm() { // draw everything once, hidden things too, while the screen is dark: a shader that is first needed in a fight stops the picture
+    if (!this.odd) { this.odd = [0, .5].map((metalness) => { const g = new THREE.BufferGeometry(); g.live = 1; for (const [k, n] of [['position', 9], ['normal', 9], ['color', 9]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n), 3)); const m = new THREE.Mesh(g, A.mat({ side: 2, metalness })); m.visible = false; m.receiveShadow = true; this.scene.add(m); return m; }); } /* a cape under a strange light: frozen, struck, burning */ this.src(this.mCopy, this.rt); this.blit(this.mCopy, this.bl[4]);
     const hid = [], cul = []; this.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } if (o.frustumCulled) { cul.push(o); o.frustumCulled = false; } }); this.look(true, true); this.r.setRenderTarget(this.rt); this.r.render(this.world, this.cam); this.r.setRenderTarget(null); for (const o of hid) o.visible = false; for (const o of cul) o.frustumCulled = true; this.n = 0;
   }
   pace(raw) { // screens of 120 Hz and more would only heat the phone: draw about 60 a second, or a steady 30 if nothing else helps
@@ -92,7 +93,7 @@ export class Engine {
     else { this.bad = 0; if (m < .0172 && ++this.ok >= 8) { if (this.scale < this.maxScale - .04) { this.ok = 0; this.scale = Math.min(this.top, this.scale + .03); this.part(); this.told(); } else if (this.ok > 120) { this.ok = 0; this.maxScale = Math.min(1, this.maxScale + .05); } } } // after a quiet half minute it may dare a little more
   }
   told() { const t = performance.now(); if (t - (this.tt ?? -1e9) > 4e3) { this.tt = t; this.onlevel?.(); } }
-  fit() { const t = Math.min(1, this.scale + .1, Math.max(this.scale, this.maxScale)); if (this.auto && Math.abs(t - this.top) > .03) this.resize(true, t); } // while the screen is dark: give back the memory of a sharpness this machine never reaches, or make room for more
+  fit() { const t = Math.min(1, this.scale + .1, Math.max(this.scale, this.maxScale)); if (this.auto && this.fps && Math.abs(t - this.top) > .03) this.resize(true, t); } // while the screen is dark: give back the memory of a sharpness this machine never reaches, or make room for more
   focus(p) { // shadow frustum follows the player, snapped to texels
     const d = this._d ??= V(0, 1, 0); d.copy(this.cur.sunDir); d.y = Math.max(d.y, .42); d.normalize(); U.uL.value.copy(d); const k = this.reach * 2 / this.sun.shadow.mapSize.x * 4; const x = Math.round(p.x / k) * k, y = Math.round(p.y / k) * k, z = Math.round(p.z / k) * k; this.sun.target.position.set(x, y, z); this.sun.position.set(x, y, z).addScaledVector(d, 90);
   }
